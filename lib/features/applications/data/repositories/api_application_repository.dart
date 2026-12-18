@@ -370,12 +370,3 @@ class ApplicationRepositoryException implements Exception {
   @override
   String toString() => message;
 }
-
-/// Clean user-facing exception for application operations (never exposes raw Dio/ProblemDetails).
-class ApplicationRepositoryException implements Exception {
-  final String message;
-  const ApplicationRepositoryException(this.message);
-
-  @override
-  String toString() => message;
-}
