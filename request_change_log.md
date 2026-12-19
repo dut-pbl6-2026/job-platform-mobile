@@ -108,7 +108,7 @@ The feature set is feature-rich, visually polished, and adheres closely to Vietn
 
 &#x20;   'FLUTTER\_API\_URL',
 
-&#x20;   defaultValue: 'https://jp-gateway.onrender.com', // Single entry point
+&#x20;   defaultValue: 'https://jobs.ioaspire.com', // Single entry point
 
 &#x20; );
 
@@ -128,7 +128,7 @@ Mobile Client (Flutter)
 
 &#x20;    │ 1. HTTP Request with Bearer JWT
 
-&#x20;    │    e.g. POST https://jp-gateway.onrender.com/api/applications
+&#x20;    │    e.g. POST https://jobs.ioaspire.com/api/applications
 
 &#x20;    ▼
 
