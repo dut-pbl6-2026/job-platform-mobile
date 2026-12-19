@@ -45,10 +45,8 @@ class _SplashScreenState extends State<SplashScreen>
       ),
     );
 
-    // Start animation
     _animationController.forward();
 
-    // Navigate based on auth state after init
     _navigateAfterInit();
   }
 

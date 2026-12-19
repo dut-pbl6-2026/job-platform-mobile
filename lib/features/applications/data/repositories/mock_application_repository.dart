@@ -227,7 +227,6 @@ class MockApplicationRepository implements IApplicationRepository {
       ],
     );
 
-    // Prepend to top of list
     _applications.insert(0, newApp);
     return newApp;
   }

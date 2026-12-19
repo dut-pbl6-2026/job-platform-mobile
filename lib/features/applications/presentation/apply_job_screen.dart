@@ -196,7 +196,6 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
 
       setState(() => _isSubmitting = false);
 
-      // Show Success Dialog
       await showDialog(
         context: context,
         barrierDismissible: false,
@@ -247,7 +246,6 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
                 ),
                 onPressed: () {
                   Navigator.of(dialogContext).pop();
-                  // Navigate to application history
                   context.push(AppRoutes.applications);
                 },
                 child: const Text('Xem lịch sử ứng tuyển'),

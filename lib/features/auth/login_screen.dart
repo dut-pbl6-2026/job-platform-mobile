@@ -113,7 +113,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
 
-        // Navigate to Home screen
         context.go(AppRoutes.home);
       }
     } catch (e) {
