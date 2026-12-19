@@ -168,17 +168,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   void _select(int index) {
     final shell = widget.navigationShell;
-    if (shell != null) {
-      if (index >= 0 && index < shell.route.branches.length) {
-        shell.goBranch(index, initialLocation: index == shell.currentIndex);
-      } else if (index == 2) {
-        context.push(AppRoutes.applications);
-      }
-    } else {
+    if (shell == null) {
       setState(() {
         _currentIndex = index;
         _visited.add(index);
       });
+      return;
+    }
+    // Tabs backed by a shell branch navigate the branch directly.
+    if (index >= 0 && index < shell.route.branches.length) {
+      shell.goBranch(index, initialLocation: index == shell.currentIndex);
+      return;
+    }
+    // Extra tabs (e.g. "Ứng tuyển") have no branch: follow the role
+    // destination's route instead of calling goBranch with an invalid index.
+    final destinations = MainNavigationScreen.getDestinationsForRole(
+      AuthSession.instance.resolvedRole,
+    );
+    if (index >= destinations.length) return;
+    final item = destinations[index];
+    final branch = item.branchIndex;
+    if (branch != null) {
+      shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
+    } else {
+      context.go(item.routePath);
     }
   }
 
