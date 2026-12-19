@@ -66,3 +66,7 @@ template-prompt.md
 diff.txt
 PR_REVIEW_COMMENT.md
 PR_REVIEW_REPORT.md
+# Release signing material - never commit
+android/key.properties
+*.jks
+*.keystore
