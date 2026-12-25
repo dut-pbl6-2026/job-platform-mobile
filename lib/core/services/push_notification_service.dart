@@ -72,7 +72,7 @@ class PushNotificationService {
 
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'job_platform_high_importance',
-    'Job Platform Notifications',
+    'Thông báo Vialo',
     description:
         'Notifications for job alerts, application updates and interviews',
     importance: Importance.high,

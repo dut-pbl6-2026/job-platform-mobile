@@ -290,8 +290,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
 
     return Container(
       constraints: BoxConstraints(maxHeight: mediaQuery.size.height * 0.92),
-      decoration: const BoxDecoration(
-        color: AppColors.background,
+      decoration: BoxDecoration(
+        color: context.palette.ground,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -303,7 +303,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               width: 44,
               height: 4.5,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.palette.rule,
                 borderRadius: BorderRadius.circular(3),
               ),
             ),
@@ -316,10 +316,10 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               children: [
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close_rounded,
                     size: 22,
-                    color: AppColors.textSecondary,
+                    color: context.palette.muted,
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -330,15 +330,15 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 Expanded(
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.tune_rounded,
-                        color: AppColors.primary,
+                        color: context.palette.accent,
                         size: 20,
                       ),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          'Bộ lọc nâng cao',
+                          'Bộ lọc',
                           style: Theme.of(context).textTheme.titleLarge
                               ?.copyWith(
                                 fontWeight: FontWeight.bold,
@@ -355,7 +355,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.primary,
+                            color: context.palette.accent,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -374,22 +374,19 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 TextButton.icon(
                   onPressed: activeCount > 0 ? _handleReset : null,
                   icon: const Icon(Icons.restart_alt_rounded, size: 15),
-                  label: const Text('Thiết lập lại'),
+                  label: const Text('Đặt lại'),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                     foregroundColor: activeCount > 0
-                        ? AppColors.primary
-                        : AppColors.textHint,
-                    textStyle: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                        ? context.palette.accent
+                        : context.palette.muted,
+                    textStyle: context.text.labelMedium,
                   ),
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.divider),
+          Divider(height: 1, color: context.palette.rule),
 
           // Scrollable Filter Sections (Không đánh số thứ tự 1-6)
           Expanded(
@@ -475,7 +472,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               12 + mediaQuery.padding.bottom,
             ),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.palette.surface,
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.06),
@@ -490,8 +487,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   child: ElevatedButton(
                     onPressed: _handleApply,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                      backgroundColor: context.palette.action,
+                      foregroundColor: context.palette.onAction,
                       minimumSize: const Size(double.infinity, 48),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
@@ -533,16 +530,16 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
+        color: context.palette.info.soft,
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFFBFDBFE), width: 0.8),
+        border: Border.all(color: context.palette.info.line, width: 0.8),
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.bold,
-          color: AppColors.primary,
+          color: context.palette.accent,
         ),
       ),
     );
@@ -559,9 +556,9 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.palette.rule),
       ),
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -569,15 +566,15 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: AppColors.primary),
+              Icon(icon, size: 18, color: context.palette.accent),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: context.palette.ink,
                   ),
                 ),
               ),
@@ -590,7 +587,9 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: isFiltered ? FontWeight.w600 : FontWeight.normal,
-              color: isFiltered ? AppColors.primary : AppColors.textSecondary,
+              color: isFiltered
+                  ? context.palette.accent
+                  : context.palette.muted,
             ),
           ),
           const SizedBox(height: 12),
@@ -613,22 +612,19 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.surfaceVariant.withValues(alpha: 0.5),
+            color: context.palette.surfaceMuted.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: context.palette.rule),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String?>(
               isExpanded: true,
               value: _selectedCategoryName,
-              hint: const Text(
+              hint: Text(
                 'Chọn ngành nghề chính',
-                style: TextStyle(fontSize: 13, color: AppColors.textHint),
+                style: TextStyle(fontSize: 13, color: context.palette.muted),
               ),
-              icon: const Icon(
-                Icons.arrow_drop_down,
-                color: AppColors.textSecondary,
-              ),
+              icon: Icon(Icons.arrow_drop_down, color: context.palette.muted),
               items: [
                 const DropdownMenuItem<String?>(
                   value: null,
@@ -664,12 +660,12 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
         ),
         if (selectedCategory.specializations.isNotEmpty) ...[
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Chuyên ngành chi tiết:',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: AppColors.textSecondary,
+              color: context.palette.muted,
             ),
           ),
           const SizedBox(height: 6),
@@ -683,18 +679,22 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   spec.name,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                    color: isSelected
+                        ? context.palette.onAction
+                        : context.palette.ink,
                     fontWeight: isSelected
                         ? FontWeight.bold
                         : FontWeight.normal,
                   ),
                 ),
                 selected: isSelected,
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surfaceVariant,
+                selectedColor: context.palette.action,
+                backgroundColor: context.palette.surfaceMuted,
                 showCheckmark: false,
                 side: BorderSide(
-                  color: isSelected ? AppColors.primary : AppColors.border,
+                  color: isSelected
+                      ? context.palette.accent
+                      : context.palette.rule,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -731,8 +731,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: _locationTab == 0
-                        ? AppColors.primary
-                        : AppColors.surfaceVariant,
+                        ? context.palette.action
+                        : context.palette.surfaceMuted,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
@@ -742,8 +742,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: _locationTab == 0
-                          ? Colors.white
-                          : AppColors.textPrimary,
+                          ? context.palette.onAction
+                          : context.palette.ink,
                     ),
                   ),
                 ),
@@ -761,8 +761,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                     color: _locationTab == 1
-                        ? AppColors.primary
-                        : AppColors.surfaceVariant,
+                        ? context.palette.action
+                        : context.palette.surfaceMuted,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
@@ -772,8 +772,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: _locationTab == 1
-                          ? Colors.white
-                          : AppColors.textPrimary,
+                          ? context.palette.onAction
+                          : context.palette.ink,
                     ),
                   ),
                 ),
@@ -815,20 +815,22 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   region,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                    color: isSelected
+                        ? context.palette.onAction
+                        : context.palette.ink,
                     fontWeight: isSelected
                         ? FontWeight.bold
                         : FontWeight.normal,
                   ),
                 ),
                 selected: isSelected,
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surfaceVariant,
+                selectedColor: context.palette.action,
+                backgroundColor: context.palette.surfaceMuted,
                 showCheckmark: false,
                 side: BorderSide(
                   color: isSelected
-                      ? AppColors.primary
-                      : const Color(0xFFE2E8F0),
+                      ? context.palette.accent
+                      : context.palette.rule,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -860,10 +862,12 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
         margin: const EdgeInsets.only(right: 6),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFEFF6FF) : Colors.white,
+          color: isSelected
+              ? context.palette.info.soft
+              : context.palette.surface,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isSelected ? AppColors.primary : const Color(0xFFE2E8F0),
+            color: isSelected ? context.palette.accent : context.palette.rule,
             width: 1,
           ),
         ),
@@ -872,7 +876,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-            color: isSelected ? AppColors.primary : const Color(0xFF475569),
+            color: isSelected ? context.palette.accent : context.palette.muted,
           ),
         ),
       ),
@@ -921,21 +925,24 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
             height: 36,
             margin: const EdgeInsets.only(bottom: 8),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: context.palette.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
             ),
             child: TextField(
               controller: _provinceSearchController,
               onChanged: (val) => setState(() => _provinceSearch = val),
               style: const TextStyle(fontSize: 12),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText:
                     'Tìm nhanh tỉnh/thành phố (VD: Quảng Trị, Đà Nẵng...)',
-                hintStyle: TextStyle(fontSize: 11, color: AppColors.textHint),
+                hintStyle: TextStyle(
+                  fontSize: 11,
+                  color: context.palette.muted,
+                ),
                 prefixIcon: Icon(
                   Icons.search_rounded,
                   size: 16,
-                  color: AppColors.textHint,
+                  color: context.palette.muted,
                 ),
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.symmetric(vertical: 8),
@@ -955,20 +962,22 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   prov.name,
                   style: TextStyle(
                     fontSize: 11,
-                    color: isSelected ? Colors.white : AppColors.textPrimary,
+                    color: isSelected
+                        ? context.palette.onAction
+                        : context.palette.ink,
                     fontWeight: isSelected
                         ? FontWeight.bold
                         : FontWeight.normal,
                   ),
                 ),
                 selected: isSelected,
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surfaceVariant,
+                selectedColor: context.palette.action,
+                backgroundColor: context.palette.surfaceMuted,
                 showCheckmark: false,
                 side: BorderSide(
                   color: isSelected
-                      ? AppColors.primary
-                      : const Color(0xFFE2E8F0),
+                      ? context.palette.accent
+                      : context.palette.rule,
                   width: 1,
                 ),
                 shape: RoundedRectangleBorder(
@@ -986,15 +995,15 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
               ActionChip(
                 label: Text(
                   '+ Xem thêm ($remainingCount tỉnh)',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    color: context.palette.accent,
                   ),
                 ),
-                backgroundColor: const Color(0xFFEFF6FF),
-                side: const BorderSide(
-                  color: Color(0xFF93C5FD),
+                backgroundColor: context.palette.info.soft,
+                side: BorderSide(
+                  color: context.palette.info.line,
                   style: BorderStyle.solid,
                 ),
                 shape: RoundedRectangleBorder(
@@ -1010,16 +1019,16 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 _selectedDomesticRegion == 'Tất cả' &&
                 _provinceSearch.isEmpty)
               ActionChip(
-                label: const Text(
+                label: Text(
                   'Thu gọn danh sách',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    color: context.palette.accent,
                   ),
                 ),
-                backgroundColor: const Color(0xFFEFF6FF),
-                side: const BorderSide(color: Color(0xFF93C5FD)),
+                backgroundColor: context.palette.info.soft,
+                side: BorderSide(color: context.palette.info.line),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
@@ -1070,8 +1079,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 min: 0,
                 max: 100,
                 divisions: 100,
-                activeColor: AppColors.primary,
-                inactiveColor: const Color(0xFFE2E8F0),
+                activeColor: context.palette.accent,
+                inactiveColor: context.palette.rule,
                 labels: RangeLabels(
                   '${_salaryRange.start.round()}tr',
                   _salaryRange.end.round() == 100
@@ -1084,7 +1093,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   });
                 },
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1094,7 +1103,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1102,7 +1111,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1110,7 +1119,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1118,7 +1127,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1126,7 +1135,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                   ],
@@ -1150,26 +1159,26 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
           ),
         ),
         const SizedBox(height: 12),
-        const Divider(height: 1, color: AppColors.divider),
+        Divider(height: 1, color: context.palette.rule),
         const SizedBox(height: 8),
 
         // Switch Lương thỏa thuận
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Bao gồm tin tuyển dụng "Lương thỏa thuận"',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textPrimary,
+                  color: context.palette.ink,
                 ),
               ),
             ),
             Switch.adaptive(
               value: _includeNegotiable,
-              activeTrackColor: AppColors.primary,
+              activeTrackColor: context.palette.accent,
               onChanged: (val) {
                 setState(() {
                   _includeNegotiable = val;
@@ -1194,15 +1203,15 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? Colors.white : const Color(0xFF475569),
+            color: isActive ? context.palette.onAction : context.palette.muted,
           ),
         ),
         selected: isActive,
-        selectedColor: AppColors.primary,
-        backgroundColor: const Color(0xFFF8FAFC),
+        selectedColor: context.palette.action,
+        backgroundColor: context.palette.surfaceMuted,
         showCheckmark: false,
         side: BorderSide(
-          color: isActive ? AppColors.primary : const Color(0xFFE2E8F0),
+          color: isActive ? context.palette.accent : context.palette.rule,
           width: 1,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1240,12 +1249,12 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Hình thức hợp đồng:',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: context.palette.muted,
           ),
         ),
         const SizedBox(height: 6),
@@ -1259,16 +1268,20 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 type.label,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                  color: isSelected
+                      ? context.palette.onAction
+                      : context.palette.ink,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
               selected: isSelected,
-              selectedColor: AppColors.primary,
-              backgroundColor: AppColors.surfaceVariant,
+              selectedColor: context.palette.action,
+              backgroundColor: context.palette.surfaceMuted,
               showCheckmark: false,
               side: BorderSide(
-                color: isSelected ? AppColors.primary : const Color(0xFFE2E8F0),
+                color: isSelected
+                    ? context.palette.accent
+                    : context.palette.rule,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -1286,12 +1299,12 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
         ),
         const SizedBox(height: 12),
 
-        const Text(
+        Text(
           'Nơi làm việc:',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
+            color: context.palette.muted,
           ),
         ),
         const SizedBox(height: 6),
@@ -1305,16 +1318,20 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 wp.label,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                  color: isSelected
+                      ? context.palette.onAction
+                      : context.palette.ink,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
               selected: isSelected,
-              selectedColor: AppColors.primary,
-              backgroundColor: AppColors.surfaceVariant,
+              selectedColor: context.palette.action,
+              backgroundColor: context.palette.surfaceMuted,
               showCheckmark: false,
               side: BorderSide(
-                color: isSelected ? AppColors.primary : const Color(0xFFE2E8F0),
+                color: isSelected
+                    ? context.palette.accent
+                    : context.palette.rule,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -1384,8 +1401,8 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 min: 0,
                 max: 10,
                 divisions: 10,
-                activeColor: AppColors.primary,
-                inactiveColor: const Color(0xFFE2E8F0),
+                activeColor: context.palette.accent,
+                inactiveColor: context.palette.rule,
                 labels: RangeLabels(
                   '${_expRange.start.round()} năm',
                   _expRange.end.round() == 10
@@ -1398,7 +1415,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                   });
                 },
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(horizontal: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1408,7 +1425,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1416,7 +1433,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1424,7 +1441,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1432,7 +1449,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                     Text(
@@ -1440,7 +1457,7 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       style: TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.textHint,
+                        color: context.palette.muted,
                       ),
                     ),
                   ],
@@ -1479,15 +1496,15 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
           style: TextStyle(
             fontSize: 11,
             fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
-            color: isActive ? Colors.white : const Color(0xFF475569),
+            color: isActive ? context.palette.onAction : context.palette.muted,
           ),
         ),
         selected: isActive,
-        selectedColor: AppColors.primary,
-        backgroundColor: const Color(0xFFF8FAFC),
+        selectedColor: context.palette.action,
+        backgroundColor: context.palette.surfaceMuted,
         showCheckmark: false,
         side: BorderSide(
-          color: isActive ? AppColors.primary : const Color(0xFFE2E8F0),
+          color: isActive ? context.palette.accent : context.palette.rule,
           width: 1,
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -1522,20 +1539,20 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
           height: 36,
           margin: const EdgeInsets.only(bottom: 10),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: context.palette.surfaceMuted,
             borderRadius: BorderRadius.circular(8),
           ),
           child: TextField(
             controller: _skillSearchController,
             onChanged: (val) => setState(() => _skillSearch = val),
             style: const TextStyle(fontSize: 12),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'Tìm nhanh kỹ năng (VD: Flutter, React, C#, N2...)',
-              hintStyle: TextStyle(fontSize: 11, color: AppColors.textHint),
+              hintStyle: TextStyle(fontSize: 11, color: context.palette.muted),
               prefixIcon: Icon(
                 Icons.search_rounded,
                 size: 16,
-                color: AppColors.textHint,
+                color: context.palette.muted,
               ),
               border: InputBorder.none,
               contentPadding: EdgeInsets.symmetric(vertical: 8),
@@ -1555,17 +1572,21 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                 skill,
                 style: TextStyle(
                   fontSize: 11,
-                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                  color: isSelected
+                      ? context.palette.onAction
+                      : context.palette.ink,
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 ),
               ),
               selected: isSelected,
-              selectedColor: AppColors.primary,
-              backgroundColor: AppColors.surfaceVariant,
-              checkmarkColor: Colors.white,
+              selectedColor: context.palette.action,
+              backgroundColor: context.palette.surfaceMuted,
+              checkmarkColor: context.palette.onAction,
               showCheckmark: isSelected,
               side: BorderSide(
-                color: isSelected ? AppColors.primary : const Color(0xFFE2E8F0),
+                color: isSelected
+                    ? context.palette.accent
+                    : context.palette.rule,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),

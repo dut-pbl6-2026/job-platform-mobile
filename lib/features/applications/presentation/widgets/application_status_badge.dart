@@ -1,48 +1,26 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_parts.dart';
 import '../../domain/models/application_model.dart';
 
-/// Material 3 Status Badge for Job Applications (MOB-01-06)
-class ApplicationStatusBadge extends StatelessWidget {
-  final ApplicationStatus status;
-  final bool showIcon;
-  final double fontSize;
+extension ApplicationStatusStyle on ApplicationStatus {
+  AppTone get tone => switch (this) {
+    ApplicationStatus.pending => AppTone.warning,
+    ApplicationStatus.reviewed => AppTone.info,
+    ApplicationStatus.shortlisted => AppTone.info,
+    ApplicationStatus.accepted => AppTone.success,
+    ApplicationStatus.rejected => AppTone.danger,
+  };
+}
 
-  const ApplicationStatusBadge({
-    super.key,
-    required this.status,
-    this.showIcon = true,
-    this.fontSize = 12,
-  });
+/// Status pill of a job application (MOB-01-06).
+class ApplicationStatusBadge extends StatelessWidget {
+  const ApplicationStatusBadge({super.key, required this.status});
+
+  final ApplicationStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final color = status.color;
-    final bgColor = status.backgroundColor;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (showIcon) ...[
-            Icon(status.icon, size: fontSize + 2, color: color),
-            const SizedBox(width: 4),
-          ],
-          Text(
-            status.displayName,
-            style: TextStyle(
-              color: color,
-              fontSize: fontSize,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      StatusPill(status.displayName, tone: status.tone, icon: status.icon);
 }

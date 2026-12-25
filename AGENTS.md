@@ -9,7 +9,7 @@ This document serves as the primary standard, architectural blueprint, and devel
 - **Repository:** `dut-pbl6-2026/job-platform-mobile`
 - **Assigned Role:** **TM4 - Mobile Development (Flutter) & Quality Assurance (QA)**
 - **Target Platform:** Cross-platform Mobile (iOS 16+ & Android 12+) using Flutter (Dart 3+)
-- **Primary Design System:** Material 3 with customized brand palette (`AppTheme`, `AppColors`, Roboto Typography for full Vietnamese Unicode support)
+- **Primary Design System:** Material 3 with customized brand palette (`AppTheme`, `AppColors`, Be Vietnam Pro typography, tokens aligned with job-platform-web)
 
 ### 1.1 Microservices & API Gateway Constraint
 ```

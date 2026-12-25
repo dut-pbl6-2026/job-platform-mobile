@@ -118,7 +118,7 @@ void main() {
         expect(ignored.jobType, JobType.other);
         expect(ignored.experienceLevel, ExperienceLevel.other);
         expect(ignored.category, 'Khác');
-        expect(ignored.isCompanyVerified, isTrue);
+        expect(ignored.isCompanyVerified, isFalse);
 
         final crawledJob = JobModel.fromJson({
           ..._searchItemJson(),

@@ -9,13 +9,15 @@ import '../../core/services/push_notification_service.dart';
 import '../../core/session/auth_session.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_content.dart';
-import '../../core/widgets/design_asset.dart';
+import '../../core/widgets/app_parts.dart';
+import '../../core/widgets/state_view.dart';
 
 import '../../core/widgets/fade_slide_transition.dart';
 
 import '../../core/widgets/account_menu_sheet.dart';
 import '../../core/widgets/pressable_card.dart';
 import '../../core/widgets/user_avatar.dart';
+import '../../core/widgets/vialo_brand.dart';
 import '../auth/data/repositories/api_auth_repository.dart';
 import '../auth/domain/models/user_model.dart';
 import '../auth/domain/repositories/auth_repository.dart';
@@ -59,6 +61,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   JobFilterParams _filterParams = const JobFilterParams(pageSize: 10, page: 0);
   String _selectedPill = 'Tất cả';
+
+  static const _locationPill = 'Địa điểm';
+  static const _remotePill = 'Từ xa';
+  static const _salaryPill = 'Lương từ 30 triệu';
 
   bool get _isFilterActive =>
       _filterParams.activeFilterCount > 0 ||
@@ -174,33 +180,13 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _handleLogout() async {
-    final shouldLogout = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Đăng xuất'),
-        content: const Text('Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Đăng xuất'),
-          ),
-        ],
-      ),
+    final shouldLogout = await confirmAction(
+      context,
+      title: 'Đăng xuất',
+      message: 'Bạn có chắc chắn muốn đăng xuất khỏi ứng dụng?',
+      confirmLabel: 'Đăng xuất',
     );
-
-    if (shouldLogout == true && mounted) {
+    if (shouldLogout && mounted) {
       await PushNotificationService.instance.unregisterTokenOnLogout();
       await _authRepository.logout();
       if (mounted) {
@@ -224,36 +210,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _handlePillTap(String pill) {
-    setState(() => _selectedPill = pill);
-    switch (pill) {
-      case 'Tất cả':
-        _filterParams = const JobFilterParams(pageSize: 10, page: 0);
-        break;
-      case 'IT / Phần mềm':
-        _filterParams = _filterParams.copyWith(
-          category: 'Công nghệ thông tin',
-          clearCategory: false,
-          page: 0,
-        );
-        break;
-      case 'Lương':
-        _filterParams = _filterParams.copyWith(
+    if (pill == _locationPill) {
+      _openFilter();
+      return;
+    }
+    const base = JobFilterParams(pageSize: 10, page: 0);
+    setState(() {
+      _selectedPill = pill;
+      _filterParams = switch (pill) {
+        _salaryPill => base.copyWith(
           salaryMin: 30000000,
           clearSalaryMin: false,
-          page: 0,
-        );
-        break;
-      case 'Từ xa':
-        _filterParams = _filterParams.copyWith(
-          keyword: 'Remote',
-          clearKeyword: false,
-          page: 0,
-        );
-        break;
-      case 'Địa điểm':
-        _openFilter();
-        return;
-    }
+        ),
+        _remotePill => base.copyWith(keyword: 'Remote', clearKeyword: false),
+        _ => base,
+      };
+    });
     _fetchJobs(isResetPage: true);
   }
 
@@ -272,7 +244,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final isRecruiter = role == UserRole.recruiter;
     final isAdmin = role == UserRole.admin;
     return Scaffold(
-      backgroundColor: AppColors.surface,
       body: SafeArea(
         bottom: false,
         child: RefreshIndicator(
@@ -285,24 +256,25 @@ class _HomeScreenState extends State<HomeScreen> {
           },
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(bottom: 96),
             child: AppContent(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _buildTopHeader(user),
                   _buildSearchBar(),
-                  const SizedBox(height: 9),
+                  const SizedBox(height: AppSpace.md),
                   _buildFilterPills(),
-                  const SizedBox(height: 10),
-                  _buildQuickShortcuts(role),
+                  if (role != null && !isAdmin) ...[
+                    const SizedBox(height: AppSpace.md),
+                    _buildQuickShortcuts(role),
+                  ],
                   if (!isRecruiter &&
                       !isAdmin &&
                       !_isFilterActive &&
                       (_isLoadingRecommendations ||
                           _recommendationsError != null ||
                           _recommendedJobs.isNotEmpty)) ...[
-                    const SizedBox(height: 14),
+                    const SizedBox(height: AppSpace.xl),
                     RecommendedJobsSection(
                       recommendations: _recommendedJobs,
                       isLoading: _isLoadingRecommendations,
@@ -312,48 +284,27 @@ class _HomeScreenState extends State<HomeScreen> {
                           context.push('${AppRoutes.jobs}/${rec.job.id}'),
                     ),
                   ],
-                  const SizedBox(height: 9),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _isFilterActive
-                                  ? 'Kết quả tìm kiếm'
-                                  : (_recommendedJobs.isNotEmpty
-                                        ? 'Tất cả việc làm'
-                                        : 'Việc làm đề xuất'),
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _isFilterActive
-                                  ? 'Tìm thấy $_totalJobs cơ hội việc làm'
-                                  : 'Khám phá cơ hội phù hợp với bạn',
-                              style: const TextStyle(
-                                fontSize: 9,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (_isFilterActive)
-                        TextButton(
-                          onPressed: _resetFilters,
-                          child: const Text('Đặt lại'),
-                        ),
-                    ],
+                  const SizedBox(height: AppSpace.xl),
+                  SectionHeader(
+                    _isFilterActive
+                        ? 'Kết quả tìm kiếm'
+                        : (_recommendedJobs.isNotEmpty
+                              ? 'Tất cả việc làm'
+                              : 'Việc làm đề xuất'),
+                    subtitle: _isLoadingJobs || _errorMessage != null
+                        ? null
+                        : (_isFilterActive
+                              ? 'Tìm thấy $_totalJobs cơ hội việc làm'
+                              : 'Khám phá cơ hội phù hợp với bạn'),
+                    trailing: _isFilterActive
+                        ? TextButton(
+                            onPressed: _resetFilters,
+                            child: const Text('Đặt lại'),
+                          )
+                        : null,
                   ),
-
-                  const SizedBox(height: 12),
                   _buildJobsList(),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: AppSpace.xl),
                 ],
               ),
             ),
@@ -364,295 +315,206 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildTopHeader(UserModel? user) => Padding(
-    padding: const EdgeInsets.only(top: 14, bottom: 7),
-    child: Row(
+    padding: const EdgeInsets.only(top: AppSpace.sm, bottom: AppSpace.md),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Tooltip(
-          message: AccountMenuStrings.menuLabel,
-          child: Semantics(
-            button: true,
-            label: AccountMenuStrings.menuLabel,
-            child: InkWell(
-              key: const Key('home_account_avatar'),
-              customBorder: const CircleBorder(),
-              onTap: () =>
-                  AccountMenuSheet.show(context, onSignOut: _handleLogout),
-              child: UserAvatar(name: user?.name, imageUrl: user?.avatarUrl),
+        Row(
+          children: [
+            const VialoLogo(height: 28),
+            const Spacer(),
+            if (user != null) ...[
+              IconButton(
+                key: const Key('home_inbox'),
+                tooltip: 'Hộp thư',
+                icon: const Icon(Icons.mail_outline_rounded),
+                onPressed: () => context.push(AppRoutes.inbox),
+              ),
+              IconButton(
+                key: const Key('home_notifications'),
+                tooltip: 'Thông báo',
+                icon: const Icon(Icons.notifications_none_rounded),
+                onPressed: () => context.push(AppRoutes.notifications),
+              ),
+            ],
+            const SizedBox(width: AppSpace.xs),
+            Tooltip(
+              message: AccountMenuStrings.menuLabel,
+              child: Semantics(
+                button: true,
+                label: AccountMenuStrings.menuLabel,
+                child: InkWell(
+                  key: const Key('home_account_avatar'),
+                  customBorder: const CircleBorder(),
+                  onTap: () =>
+                      AccountMenuSheet.show(context, onSignOut: _handleLogout),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4),
+                    child: UserAvatar(
+                      name: user?.name,
+                      imageUrl: user?.avatarUrl,
+                      radius: 20,
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
-        const SizedBox(width: 17),
-        Expanded(
-          child: Text(
-            user?.name ?? 'Ứng viên',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          ),
+        const SizedBox(height: AppSpace.sm),
+        Text(
+          'Xin chào, ${user?.name ?? 'Ứng viên'}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: context.text.titleMedium,
         ),
       ],
     ),
   );
 
-  Widget _buildSearchBar() => Material(
-    color: AppColors.searchSurface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(47),
-      side: const BorderSide(color: AppColors.border),
-    ),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(47),
-      onTap: () => context.push(AppRoutes.search),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: AppDimensions.searchHeight,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.only(left: 10),
+  Widget _buildSearchBar() {
+    final p = context.palette;
+    final radius = BorderRadius.circular(AppRadius.control);
+    return Material(
+      color: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: p.control),
+      ),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: () => context.push(AppRoutes.search),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: AppDimensions.searchHeight,
+          ),
           child: Row(
             children: [
-              const DesignAsset('home-search'),
-              const SizedBox(width: 10),
-              const Expanded(
+              const SizedBox(width: AppSpace.md),
+              Icon(Icons.search_rounded, color: p.muted),
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
                 child: Text(
                   'Tìm việc, công ty, kỹ năng...',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: Color(0x99000000)),
+                  style: context.text.bodyMedium?.copyWith(color: p.muted),
                 ),
               ),
               IconButton(
                 tooltip: 'Bộ lọc',
-                icon: const DesignAsset('home-tune'),
-                onPressed: () => context.push(AppRoutes.search),
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: _openFilter,
               ),
             ],
           ),
         ),
       ),
-    ),
-  );
-
-  Widget _buildFilterPills() => Row(
-    children: [
-      Expanded(
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final pill in ['Tất cả', 'Địa điểm', 'Từ xa', 'Lương'])
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: Semantics(
-                    selected: _selectedPill == pill,
-                    button: true,
-                    child: GestureDetector(
-                      onTap: () => _handlePillTap(pill),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        curve: Curves.easeInOut,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: _selectedPill == pill ? 20 : 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _selectedPill == pill
-                              ? AppColors.primary
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(27),
-                          border: Border.all(
-                            color: _selectedPill == pill
-                                ? AppColors.primary
-                                : AppColors.border.withValues(alpha: 0.6),
-                            width: 1,
-                          ),
-                        ),
-                        child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 200),
-                          curve: Curves.easeInOut,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: _selectedPill == pill
-                                ? FontWeight.w600
-                                : FontWeight.w500,
-                            color: _selectedPill == pill
-                                ? Colors.white
-                                : AppColors.darkSurface,
-                          ),
-                          child: Text(pill),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-      IconButton(
-        tooltip: 'Tất cả bộ lọc',
-        onPressed: _openFilter,
-        icon: const DesignAsset('home-filters'),
-      ),
-    ],
-  );
-
-  Widget _buildQuickShortcuts(UserRole? role) {
-    final shortcuts = <Widget>[];
-    if (role == UserRole.recruiter) {
-      shortcuts.add(
-        _shortcut(
-          Icons.dashboard_outlined,
-          'Tổng quan',
-          () => context.push(AppRoutes.recruiterDashboard),
-        ),
-      );
-      shortcuts.add(
-        _shortcut(
-          Icons.post_add_rounded,
-          'Đăng tin',
-          () => context.push(AppRoutes.recruiterPostJob),
-        ),
-      );
-      shortcuts.add(
-        _shortcut(
-          Icons.work_outline_rounded,
-          'Tin tuyển dụng',
-          () => context.push(AppRoutes.recruiterJobs),
-        ),
-      );
-    } else if (role == UserRole.user) {
-      shortcuts.add(
-        _shortcut(
-          Icons.send_outlined,
-          'Ứng tuyển',
-          () => context.push(AppRoutes.applications),
-        ),
-      );
-    }
-    if (shortcuts.isEmpty) return const SizedBox.shrink();
-
-    return Row(
-      children: [
-        for (var i = 0; i < shortcuts.length; i++) ...[
-          if (i > 0) const SizedBox(width: 8),
-          Expanded(child: shortcuts[i]),
-        ],
-      ],
     );
   }
 
-  Widget _shortcut(IconData icon, String title, VoidCallback onTap) => Material(
-    color: AppColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
-      side: const BorderSide(color: AppColors.border),
-    ),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 58),
-        child: Padding(
-          padding: const EdgeInsets.only(top: 10, bottom: 8),
-          child: Column(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryLight,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 16, color: AppColors.primary),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+  Widget _buildFilterPills() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final pill in ['Tất cả', _locationPill, _remotePill, _salaryPill])
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.sm),
+            child: ChoiceChip(
+              label: Text(pill),
+              selected: _selectedPill == pill,
+              onSelected: (_) => _handlePillTap(pill),
+            ),
           ),
+      ],
+    ),
+  );
+
+  Widget _buildQuickShortcuts(UserRole role) {
+    final shortcuts = <Widget>[
+      if (role == UserRole.recruiter) ...[
+        _shortcut(
+          Icons.dashboard_outlined,
+          'Tổng quan',
+          AppRoutes.recruiterDashboard,
+        ),
+        _shortcut(
+          Icons.post_add_rounded,
+          'Đăng tin',
+          AppRoutes.recruiterPostJob,
+        ),
+        _shortcut(
+          Icons.work_outline_rounded,
+          'Tin tuyển dụng',
+          AppRoutes.recruiterJobs,
+        ),
+      ] else ...[
+        _shortcut(Icons.send_outlined, 'Đơn ứng tuyển', AppRoutes.applications),
+        _shortcut(Icons.bookmark_border_rounded, 'Đã lưu', AppRoutes.savedJobs),
+        _shortcut(Icons.description_outlined, 'CV của tôi', AppRoutes.cv),
+        _shortcut(Icons.event_outlined, 'Phỏng vấn', AppRoutes.interviews),
+      ],
+    ];
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < shortcuts.length; i++) ...[
+            if (i > 0) const SizedBox(width: AppSpace.sm),
+            Expanded(child: shortcuts[i]),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _shortcut(IconData icon, String title, String route) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: () => context.push(route),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.xs,
+          vertical: AppSpace.md,
+        ),
+        child: Column(
+          children: [
+            Icon(icon, size: 22, color: context.palette.accent),
+            const SizedBox(height: AppSpace.sm),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: context.text.labelSmall?.copyWith(
+                color: context.palette.ink,
+              ),
+            ),
+          ],
         ),
       ),
     ),
   );
+
   Widget _buildJobsList() {
     if (_isLoadingJobs) {
-      return const JobShimmerLoading();
+      return const JobShimmerLoading(padding: EdgeInsets.zero);
     }
 
     if (_errorMessage != null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 24),
-        child: Center(
-          child: Column(
-            children: [
-              const Icon(
-                Icons.error_outline_rounded,
-                color: AppColors.error,
-                size: 40,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _errorMessage!,
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: () => _fetchJobs(isResetPage: true),
-                child: const Text('Thử lại'),
-              ),
-            ],
-          ),
-        ),
+      return StateView.error(
+        title: _errorMessage!,
+        onRetry: () => _fetchJobs(isResetPage: true),
       );
     }
 
     if (_jobs.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppColors.textHint.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.search_off_rounded,
-                  size: 36,
-                  color: AppColors.textHint,
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Không tìm thấy việc làm phù hợp',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Thử tìm kiếm với từ khóa khác hoặc điều chỉnh bộ lọc để có kết quả tốt hơn.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 14),
-              OutlinedButton.icon(
-                onPressed: _resetFilters,
-                icon: const Icon(Icons.refresh_rounded, size: 16),
-                label: const Text('Xóa bộ lọc & Đặt lại'),
-              ),
-            ],
-          ),
+      return StateView(
+        icon: Icons.search_off_rounded,
+        title: 'Không tìm thấy việc làm phù hợp',
+        message:
+            'Thử tìm kiếm với từ khóa khác hoặc điều chỉnh bộ lọc để có kết quả tốt hơn.',
+        action: OutlinedButton.icon(
+          onPressed: _resetFilters,
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: const Text('Xóa bộ lọc & Đặt lại'),
         ),
       );
     }
@@ -661,9 +523,11 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         ListView.separated(
           shrinkWrap: true,
+          padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _jobs.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 12),
+          separatorBuilder: (context, index) =>
+              const SizedBox(height: AppSpace.md),
           itemBuilder: (context, index) {
             final job = _jobs[index];
             return FadeSlideTransition(
@@ -679,29 +543,14 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
         if (_hasNextPage) ...[
-          const SizedBox(height: 16),
-          Center(
-            child: _isLoadingMore
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 10,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    onPressed: _loadMoreJobs,
-                    icon: const Icon(Icons.expand_more_rounded, size: 18),
-                    label: const Text('Xem thêm việc làm'),
-                  ),
-          ),
+          const SizedBox(height: AppSpace.lg),
+          _isLoadingMore
+              ? const ButtonSpinner()
+              : OutlinedButton.icon(
+                  onPressed: _loadMoreJobs,
+                  icon: const Icon(Icons.expand_more_rounded, size: 18),
+                  label: const Text('Xem thêm việc làm'),
+                ),
         ],
       ],
     );

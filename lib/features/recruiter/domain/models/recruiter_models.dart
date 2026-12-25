@@ -208,6 +208,10 @@ class RecruiterJob {
   final double? salaryMin;
   final double? salaryMax;
   final String salaryCurrency;
+  final bool postedByMe;
+
+  /// False when the hiring team makes this posting read-only for the caller.
+  final bool canManage;
 
   const RecruiterJob({
     required this.id,
@@ -227,6 +231,8 @@ class RecruiterJob {
     this.salaryMin,
     this.salaryMax,
     this.salaryCurrency = 'VND',
+    this.postedByMe = false,
+    this.canManage = true,
   });
 
   RecruiterJob copyWith({
@@ -266,6 +272,8 @@ class RecruiterJob {
       salaryMin: salaryMin ?? this.salaryMin,
       salaryMax: salaryMax ?? this.salaryMax,
       salaryCurrency: salaryCurrency ?? this.salaryCurrency,
+      postedByMe: postedByMe,
+      canManage: canManage,
     );
   }
 
@@ -315,6 +323,9 @@ class RecruiterJob {
           );
 
     return RecruiterJob(
+      postedByMe: json['postedByMe'] == true,
+      canManage: json['canManage'] != false,
+
       id: json['id']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       status: normalizeJobStatus(json['status']?.toString()),

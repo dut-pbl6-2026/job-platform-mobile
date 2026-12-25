@@ -13,7 +13,7 @@ class UserAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CircleAvatar(
     radius: radius,
-    backgroundColor: AppColors.primaryLight,
+    backgroundColor: context.palette.info.soft,
     child: ClipOval(
       child: imageUrl?.isNotEmpty == true
           ? Image.network(
@@ -21,16 +21,16 @@ class UserAvatar extends StatelessWidget {
               width: radius * 2,
               height: radius * 2,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _initial(),
+              errorBuilder: (_, _, _) => _initial(context),
             )
-          : _initial(),
+          : _initial(context),
     ),
   );
 
-  Widget _initial() => Text(
+  Widget _initial(BuildContext context) => Text(
     name?.isNotEmpty == true ? name!.characters.first.toUpperCase() : 'U',
     style: TextStyle(
-      color: AppColors.primary,
+      color: context.palette.accent,
       fontWeight: FontWeight.w600,
       fontSize: radius * .8,
     ),

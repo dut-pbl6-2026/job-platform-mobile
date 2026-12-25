@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format_utils.dart';
+import '../../../../core/widgets/app_parts.dart';
 import '../../domain/models/profile_model.dart';
 
 /// Modal dialog for editing personal information (PROFILE-01-01)
@@ -94,6 +95,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
         skills: widget.profile.skills,
         experiences: widget.profile.experiences,
         educations: widget.profile.educations,
+        sections: widget.profile.sections,
         createdAt: widget.profile.createdAt,
         updatedAt: DateTime.now(),
       );
@@ -105,239 +107,139 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Expanded(
-                    child: Text(
-                      'Chỉnh sửa thông tin cá nhân',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+    final dob = _dateOfBirth;
+    return Dialog.fullscreen(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Chỉnh sửa hồ sơ'),
+          leading: IconButton(
+            tooltip: 'Đóng',
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ),
+        body: Form(
+          key: _formKey,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _field(
+                  _nameController,
+                  'Họ và tên *',
+                  validator: (v) => v?.trim().isEmpty == true
+                      ? 'Vui lòng nhập họ và tên'
+                      : null,
+                ),
+                _field(
+                  _headlineController,
+                  'Chức danh nghề nghiệp',
+                  hint: 'VD: Lập trình viên Flutter',
+                ),
+                _field(
+                  _phoneController,
+                  'Số điện thoại',
+                  hint: 'VD: 0905 123 456',
+                  keyboardType: TextInputType.phone,
+                  validator: (v) {
+                    final raw = v?.trim() ?? '';
+                    if (raw.isEmpty) return null;
+                    final digits = raw.replaceAll(RegExp(r'[\s\-\.]'), '');
+                    if (!RegExp(r'^(\+?84|0)\d{8,10}$').hasMatch(digits)) {
+                      return 'Số điện thoại không đúng định dạng';
+                    }
+                    return null;
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.lg),
+                  child: InkWell(
+                    onTap: _pickDateOfBirth,
+                    borderRadius: BorderRadius.circular(AppRadius.control),
+                    child: InputDecorator(
+                      isEmpty: dob == null,
+                      decoration: InputDecoration(
+                        labelText: 'Ngày sinh',
+                        suffixIcon: dob == null
+                            ? const Icon(Icons.calendar_today_outlined)
+                            : IconButton(
+                                key: const Key('clear_dob_button'),
+                                tooltip: 'Xóa ngày sinh',
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () =>
+                                    setState(() => _dateOfBirth = null),
+                              ),
                       ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-              const Divider(height: 1),
-              const SizedBox(height: 12),
-              Expanded(
-                child: Form(
-                  key: _formKey,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildTextField(
-                          controller: _nameController,
-                          label: 'Họ và tên *',
-                          validator: (v) => v?.trim().isEmpty == true
-                              ? 'Vui lòng nhập họ và tên'
-                              : null,
-                        ),
-                        const SizedBox(height: 14),
-                        _buildTextField(
-                          controller: _headlineController,
-                          label: 'Chức danh / Tiêu đề nghề nghiệp',
-                          hint: 'VD: Senior Flutter Developer',
-                        ),
-                        const SizedBox(height: 14),
-                        _buildTextField(
-                          controller: _phoneController,
-                          label: 'Số điện thoại',
-                          hint: 'VD: 0905 123 456',
-                          keyboardType: TextInputType.phone,
-                          validator: (v) {
-                            final raw = v?.trim() ?? '';
-                            if (raw.isEmpty) return null;
-                            final digits = raw.replaceAll(
-                              RegExp(r'[\s\-\.]'),
-                              '',
-                            );
-                            if (!RegExp(
-                              r'^(\+?84|0)\d{8,10}$',
-                            ).hasMatch(digits)) {
-                              return 'Số điện thoại không đúng định dạng';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        const Text(
-                          'Ngày sinh',
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: _pickDateOfBirth,
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 16,
-                                  color: AppColors.textSecondary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _dateOfBirth != null
-                                        ? FormatUtils.formatDate(_dateOfBirth!)
-                                        : 'Chọn ngày sinh (dd/MM/yyyy)',
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: _dateOfBirth != null
-                                          ? AppColors.textPrimary
-                                          : AppColors.textHint,
-                                    ),
-                                  ),
-                                ),
-                                if (_dateOfBirth != null)
-                                  IconButton(
-                                    key: const Key('clear_dob_button'),
-                                    icon: const Icon(
-                                      Icons.close_rounded,
-                                      size: 18,
-                                      color: AppColors.textSecondary,
-                                    ),
-                                    padding: EdgeInsets.zero,
-                                    constraints: const BoxConstraints(),
-                                    tooltip: 'Xóa ngày sinh',
-                                    onPressed: () {
-                                      setState(() => _dateOfBirth = null);
-                                    },
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        _buildTextField(
-                          controller: _addressController,
-                          label: 'Địa chỉ nơi ở',
-                          hint: 'VD: Hải Châu, Đà Nẵng',
-                        ),
-                        const SizedBox(height: 14),
-                        _buildTextField(
-                          controller: _avatarUrlController,
-                          label: 'Ảnh đại diện (URL HTTPS)',
-                          hint: 'https://...',
-                          keyboardType: TextInputType.url,
-                          validator: (v) {
-                            final trimmed = v?.trim() ?? '';
-                            if (trimmed.isEmpty) return null;
-                            final uri = Uri.tryParse(trimmed);
-                            if (uri == null ||
-                                uri.scheme.toLowerCase() != 'https' ||
-                                uri.host.isEmpty) {
-                              return 'Vui lòng nhập liên kết ảnh https:// hợp lệ';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        _buildTextField(
-                          controller: _summaryController,
-                          label: 'Tóm tắt bản thân (Bio / Summary)',
-                          hint:
-                              'Mô tả ngắn gọn về kinh nghiệm, mục tiêu và định hướng nghề nghiệp...',
-                          maxLines: 4,
-                        ),
-                      ],
+                      child: dob == null
+                          ? null
+                          : Text(FormatUtils.formatDate(dob)),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Hủy'),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(120, 44),
-                    ),
-                    onPressed: _handleSave,
-                    child: const Text('Lưu thay đổi'),
-                  ),
-                ],
-              ),
-            ],
+                _field(
+                  _addressController,
+                  'Địa chỉ nơi ở',
+                  hint: 'VD: Hải Châu, Đà Nẵng',
+                ),
+                _field(
+                  _avatarUrlController,
+                  'Ảnh đại diện (URL HTTPS)',
+                  hint: 'https://...',
+                  keyboardType: TextInputType.url,
+                  validator: (v) {
+                    final trimmed = v?.trim() ?? '';
+                    if (trimmed.isEmpty) return null;
+                    final uri = Uri.tryParse(trimmed);
+                    if (uri == null ||
+                        uri.scheme.toLowerCase() != 'https' ||
+                        uri.host.isEmpty) {
+                      return 'Vui lòng nhập liên kết ảnh https:// hợp lệ';
+                    }
+                    return null;
+                  },
+                ),
+                _field(
+                  _summaryController,
+                  'Giới thiệu bản thân',
+                  hint: 'Kinh nghiệm, mục tiêu và định hướng nghề nghiệp',
+                  maxLines: 4,
+                ),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: KeyboardSafe(
+          child: BottomActionBar(
+            child: ElevatedButton(
+              onPressed: _handleSave,
+              child: const Text('Lưu thay đổi'),
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String label,
+  Widget _field(
+    TextEditingController controller,
+    String label, {
     String? hint,
     int maxLines = 1,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextFormField(
-          controller: controller,
-          maxLines: maxLines,
-          keyboardType: keyboardType,
-          validator: validator,
-          decoration: InputDecoration(
-            hintText: hint,
-            isDense: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.lg),
+    child: TextFormField(
+      controller: controller,
+      maxLines: maxLines,
+      keyboardType: keyboardType,
+      validator: validator,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        alignLabelWithHint: true,
+      ),
+    ),
+  );
 }

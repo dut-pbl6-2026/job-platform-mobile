@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_parts.dart';
+import '../../core/widgets/vialo_brand.dart';
 import '../../core/error/error_mapper.dart';
 import 'data/repositories/api_auth_repository.dart';
 import 'domain/models/user_model.dart';
@@ -55,7 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _showForm = false;
   double _passwordStrength = 0.0;
   String _passwordStrengthLabel = '';
-  Color _passwordStrengthColor = AppColors.textHint;
+  Color? _passwordStrengthColor;
 
   @override
   void initState() {
@@ -82,7 +84,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     String password,
   ) {
     if (password.isEmpty) {
-      return (strength: 0.0, label: '', color: AppColors.textHint);
+      return (strength: 0.0, label: '', color: context.palette.muted);
     }
 
     int score = 0;
@@ -93,12 +95,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(password)) score++;
 
     return switch (score) {
-      1 => (strength: 0.2, label: 'Rất yếu', color: AppColors.error),
-      2 => (strength: 0.4, label: 'Yếu', color: AppColors.error),
-      3 => (strength: 0.6, label: 'Trung bình', color: AppColors.warning),
-      4 => (strength: 0.8, label: 'Mạnh', color: AppColors.primary),
-      5 => (strength: 1.0, label: 'Rất mạnh', color: AppColors.success),
-      _ => (strength: 0.0, label: '', color: AppColors.textHint),
+      1 => (strength: 0.2, label: 'Rất yếu', color: context.palette.danger.ink),
+      2 => (strength: 0.4, label: 'Yếu', color: context.palette.danger.ink),
+      3 => (
+        strength: 0.6,
+        label: 'Trung bình',
+        color: context.palette.warning.ink,
+      ),
+      4 => (strength: 0.8, label: 'Mạnh', color: context.palette.accent),
+      5 => (
+        strength: 1.0,
+        label: 'Rất mạnh',
+        color: context.palette.success.ink,
+      ),
+      _ => (strength: 0.0, label: '', color: context.palette.muted),
     };
   }
 
@@ -202,7 +212,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(notice),
-            backgroundColor: AppColors.success,
+            backgroundColor: context.palette.success.ink,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
@@ -227,7 +237,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Đăng ký thất bại: $msg'),
-            backgroundColor: AppColors.error,
+            backgroundColor: context.palette.danger.ink,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
@@ -240,13 +250,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) => AuthLayout(
+    bottom: _showForm ? _buildSubmitButton() : null,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            const AuthBrand(),
+            const VialoLogo(height: 32),
             if (_showForm)
               TextButton(
                 onPressed: _isLoading
@@ -256,48 +268,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
           ],
         ),
-        const SizedBox(height: 23),
+        const SizedBox(height: 16),
         Text(
           !_showForm
               ? 'Tạo tài khoản'
               : _selectedRole == UserRole.user
               ? 'Đăng ký ứng viên'
               : 'Đăng ký nhà tuyển dụng',
-          style: const TextStyle(
-            fontSize: 25,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF141A24),
-          ),
+          style: context.text.headlineSmall,
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Text(
           !_showForm
-              ? 'Bắt đầu bằng cách cho chúng tôi biết bạn là\nai.'
+              ? 'Bắt đầu bằng cách cho chúng tôi biết bạn là ai.'
               : _selectedRole == UserRole.user
               ? 'Tạo hồ sơ để tìm công việc phù hợp.'
               : 'Tạo tài khoản để đăng tin và tìm ứng viên.',
-          style: const TextStyle(
-            fontSize: 13,
-            color: Color(0xFF666B7A),
-            height: 1.5,
+          style: context.text.bodyMedium?.copyWith(
+            color: context.palette.muted,
           ),
         ),
+        const SizedBox(height: 16),
+        if (!_showForm) _buildRoleSelector() else _buildRegisterForm(),
         const SizedBox(height: 24),
-        if (!_showForm)
-          _buildRoleSelector()
-        else ...[
-          _buildRegisterForm(),
-          const SizedBox(height: 14),
-          _buildSubmitButton(),
-        ],
-        const SizedBox(height: 40),
         _buildLoginLink(),
         const SizedBox(height: 4),
         Center(
           child: TextButton(
             key: const Key('register_company_signup_link'),
             onPressed: () => context.push(AppRoutes.companySignUp),
-            child: const Text('Bạn đại diện cho doanh nghiệp? Đăng ký công ty'),
+            child: const Text(
+              'Bạn đại diện cho doanh nghiệp? Đăng ký công ty',
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       ],
@@ -307,29 +310,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildRoleSelector() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Text(
-        'Bạn là ai?',
-        style: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textPrimary,
-        ),
-      ),
-      const SizedBox(height: 20),
+      Text('Bạn là ai?', style: context.text.titleMedium),
+      const SizedBox(height: 12),
       for (final role in [UserRole.user, UserRole.recruiter]) ...[
         Material(
-          color: role == _selectedRole ? const Color(0xFFF2FAFF) : Colors.white,
+          color: role == _selectedRole
+              ? context.palette.info.soft
+              : context.palette.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.panel),
             side: BorderSide(
               color: role == _selectedRole
-                  ? AppColors.primary
-                  : AppColors.border,
+                  ? context.palette.accent
+                  : context.palette.rule,
             ),
           ),
           child: InkWell(
             key: Key('register_role_${role.name}'),
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.panel),
             onTap: () => setState(() {
               _selectedRole = role;
               _showForm = true;
@@ -350,8 +348,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               color: role == _selectedRole
-                                  ? AppColors.primary
-                                  : AppColors.textPrimary,
+                                  ? context.palette.accent
+                                  : context.palette.ink,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -359,18 +357,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             role == UserRole.user
                                 ? 'Tìm kiếm và ứng tuyển việc làm phù hợp.'
                                 : 'Đăng tin và tìm kiếm ứng viên.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.textSecondary,
+                              color: context.palette.muted,
                             ),
                           ),
                         ],
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(
+                    Icon(
                       Icons.arrow_forward,
-                      color: AppColors.primary,
+                      color: context.palette.accent,
                       size: 20,
                     ),
                   ],
@@ -379,7 +377,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
       ],
     ],
   );
@@ -523,9 +521,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return LinearProgressIndicator(
                       value: value,
                       minHeight: 6,
-                      backgroundColor: AppColors.border,
+                      backgroundColor: context.palette.rule,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        _passwordStrengthColor,
+                        _passwordStrengthColor ?? context.palette.muted,
                       ),
                     );
                   },
@@ -571,14 +569,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
         Icon(
           passed ? Icons.check_circle_rounded : Icons.circle_outlined,
           size: 14,
-          color: passed ? AppColors.success : AppColors.textHint,
+          color: passed ? context.palette.success.ink : context.palette.muted,
         ),
         const SizedBox(width: 4),
         Text(
           label,
           style: TextStyle(
             fontSize: 11,
-            color: passed ? AppColors.success : AppColors.textHint,
+            color: passed ? context.palette.success.ink : context.palette.muted,
             fontWeight: passed ? FontWeight.w500 : FontWeight.normal,
           ),
         ),
@@ -586,30 +584,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _buildSubmitButton() {
-    return SizedBox(
-      width: double.infinity,
-      height: 52,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(shape: const StadiumBorder()),
-        onPressed: _isLoading ? null : _handleRegister,
-        child: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Text(
-                _selectedRole == UserRole.recruiter
-                    ? 'Đăng ký Nhà tuyển dụng'
-                    : 'Đăng ký Ứng viên',
-              ),
-      ),
-    );
-  }
+  Widget _buildSubmitButton() => ElevatedButton(
+    onPressed: _isLoading ? null : _handleRegister,
+    child: _isLoading
+        ? const ButtonSpinner()
+        : Text(
+            _selectedRole == UserRole.recruiter
+                ? 'Đăng ký Nhà tuyển dụng'
+                : 'Đăng ký Ứng viên',
+          ),
+  );
 
   Widget _buildLoginLink() {
     return Center(
@@ -629,11 +613,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 context.go(AppRoutes.login);
               }
             },
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
             child: const Text(
               'Đăng nhập ngay',
               style: TextStyle(fontWeight: FontWeight.w700),

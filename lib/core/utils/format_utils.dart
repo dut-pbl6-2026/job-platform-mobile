@@ -118,6 +118,20 @@ class FormatUtils {
     return '$day/$month/$year';
   }
 
+  /// `dd/MM/yyyy HH:mm` in the device time zone.
+  static String formatDateTime(DateTime dateTime) {
+    final local = dateTime.toLocal();
+    final hour = local.hour.toString().padLeft(2, '0');
+    final minute = local.minute.toString().padLeft(2, '0');
+    return '${formatDate(local)} $hour:$minute';
+  }
+
+  /// `dd/MM/yyyy` for an ISO date or timestamp string; other text is returned as is.
+  static String formatIsoText(String raw) {
+    final parsed = DateTime.tryParse(raw.trim());
+    return parsed == null ? raw : formatDate(parsed.toLocal());
+  }
+
   /// Formats a [DateTime] into API date-only `YYYY-MM-DD` (api-conventions §3.2).
   static String formatIsoDateOnly(DateTime dateTime) {
     final year = dateTime.year.toString().padLeft(4, '0');

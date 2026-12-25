@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/company_self_serve_strings.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/state_view.dart';
 import '../data/repositories/api_company_join_request_repository.dart';
 import '../domain/models/join_request.dart';
 import '../domain/repositories/company_join_request_repository.dart';
@@ -112,11 +114,11 @@ class _JoinRequestsScreenState extends State<JoinRequestsScreen> {
     } on JoinRequestException catch (e) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      _showSnack(e.message, AppColors.error);
+      showAppSnack(context, e.message);
     } catch (_) {
       if (!mounted) return;
       setState(() => _loadingMore = false);
-      _showSnack(JoinRequestStrings.listFailed, AppColors.error);
+      showAppSnack(context, JoinRequestStrings.listFailed);
     }
   }
 
@@ -127,14 +129,14 @@ class _JoinRequestsScreenState extends State<JoinRequestsScreen> {
     try {
       await _repository.approve(companyId: companyId, requestId: request.id);
       if (!mounted) return;
-      _showSnack(JoinRequestStrings.approved, AppColors.success);
+      showAppSnack(context, JoinRequestStrings.approved);
       await _load();
     } on JoinRequestException catch (e) {
       if (!mounted) return;
-      _showSnack(e.message, AppColors.error);
+      showAppSnack(context, e.message);
     } catch (_) {
       if (!mounted) return;
-      _showSnack(JoinRequestStrings.decideFailed, AppColors.error);
+      showAppSnack(context, JoinRequestStrings.decideFailed);
     } finally {
       if (mounted) setState(() => _busyRequestId = null);
     }
@@ -154,14 +156,14 @@ class _JoinRequestsScreenState extends State<JoinRequestsScreen> {
         reason: reason,
       );
       if (!mounted) return;
-      _showSnack(JoinRequestStrings.rejected, AppColors.success);
+      showAppSnack(context, JoinRequestStrings.rejected);
       await _load();
     } on JoinRequestException catch (e) {
       if (!mounted) return;
-      _showSnack(e.message, AppColors.error);
+      showAppSnack(context, e.message);
     } catch (_) {
       if (!mounted) return;
-      _showSnack(JoinRequestStrings.decideFailed, AppColors.error);
+      showAppSnack(context, JoinRequestStrings.decideFailed);
     } finally {
       if (mounted) setState(() => _busyRequestId = null);
     }
@@ -172,112 +174,87 @@ class _JoinRequestsScreenState extends State<JoinRequestsScreen> {
     builder: (dialogContext) => const _RejectReasonDialog(),
   );
 
-  void _showSnack(String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: color,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      ),
-    );
-  }
-
   @override
-  Widget build(BuildContext context) {
-    final hasCompany = (_companyId ?? '').isNotEmpty;
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text(JoinRequestStrings.adminTitle),
+      actions: [
+        IconButton(
+          tooltip: JoinRequestStrings.refresh,
+          onPressed: _loading ? null : _load,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
+    body: SafeArea(
+      child: RefreshIndicator(onRefresh: _load, child: _buildBody(context)),
+    ),
+  );
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          JoinRequestStrings.adminTitle,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+  Widget _buildBody(BuildContext context) {
+    if ((_companyId ?? '').isEmpty) {
+      return const StateView(
+        icon: Icons.apartment_rounded,
+        title: JoinRequestStrings.noCompany,
+      );
+    }
+    if (_loading) return const ListSkeleton(count: 3);
+    if (_error != null) {
+      return StateView.error(
+        title: _error!,
+        onRetry: _load,
+        retryKey: const Key('join_requests_retry'),
+      );
+    }
+    if (_requests.isEmpty) {
+      return const StateView(
+        icon: Icons.group_add_outlined,
+        title: JoinRequestStrings.adminEmpty,
+        message: JoinRequestStrings.adminDescription,
+      );
+    }
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(AppSpace.lg),
+      children: [
+        Text(
+          JoinRequestStrings.adminDescription,
+          style: context.text.bodyMedium,
         ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: JoinRequestStrings.refresh,
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
+        const SizedBox(height: AppSpace.lg),
+        if (_requests.length > 1)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
+            child: Text(
+              JoinRequestStrings.showingCount(_requests.length, _total),
+              key: const Key('join_requests_count'),
+              style: context.text.bodySmall,
+            ),
           ),
+        for (final request in _requests) ...[
+          _JoinRequestCard(
+            request: request,
+            busy: _busyRequestId == request.id,
+            onApprove: () => _approve(request),
+            onReject: () => _reject(request),
+          ),
+          const SizedBox(height: AppSpace.md),
         ],
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              const Text(
-                JoinRequestStrings.adminDescription,
-                style: TextStyle(color: AppColors.textPrimary),
-              ),
-              const SizedBox(height: 16),
-              if (!hasCompany)
-                const _Notice(text: JoinRequestStrings.noCompany)
-              else if (_loading)
-                const Padding(
-                  padding: EdgeInsets.only(top: 32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_error != null)
-                _Notice(
-                  text: _error!,
-                  action: OutlinedButton(
-                    key: const Key('join_requests_retry'),
-                    onPressed: _load,
-                    child: const Text(JoinRequestStrings.retry),
-                  ),
-                )
-              else if (_requests.isEmpty)
-                const _Notice(text: JoinRequestStrings.adminEmpty, info: true)
-              else ...[
-                if (_requests.length > 1)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      JoinRequestStrings.showingCount(_requests.length, _total),
-                      key: const Key('join_requests_count'),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                for (final request in _requests)
-                  _JoinRequestCard(
-                    request: request,
-                    busy: _busyRequestId == request.id,
-                    onApprove: () => _approve(request),
-                    onReject: () => _reject(request),
-                  ),
-                if (_hasMore)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: OutlinedButton(
-                      key: const Key('join_requests_load_more'),
-                      onPressed: _loadingMore ? null : _loadMore,
-                      child: _loadingMore
-                          ? const SizedBox(
-                              height: 16,
-                              width: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text(JoinRequestStrings.loadMore),
-                    ),
-                  ),
-              ],
-            ],
+        if (_hasMore)
+          OutlinedButton(
+            key: const Key('join_requests_load_more'),
+            onPressed: _loadingMore ? null : _loadMore,
+            child: _loadingMore
+                ? const ButtonSpinner()
+                : const Text(JoinRequestStrings.loadMore),
           ),
-        ),
-      ),
+      ],
     );
   }
 }
 
+/// The list endpoint names no requester, so a card is identified by its date.
 class _JoinRequestCard extends StatelessWidget {
   const _JoinRequestCard({
     required this.request,
@@ -291,83 +268,56 @@ class _JoinRequestCard extends StatelessWidget {
   final VoidCallback onApprove;
   final VoidCallback onReject;
 
-  /// The list endpoint carries only the requester's user id, so the card shows
-  /// a short reference instead of inventing a name or email.
-  String get _requesterRef {
-    final id = request.userId.replaceAll('-', '');
-    if (id.isEmpty) return '—';
-    return '${JoinRequestStrings.requesterRefPrefix} '
-        '#${id.substring(0, id.length < 8 ? id.length : 8)}';
-  }
-
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppColors.border),
-    ),
+  Widget build(BuildContext context) => SectionCard(
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
             Expanded(
-              child: Text(
-                _requesterRef,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
-              ),
+              child: Text('Yêu cầu tham gia', style: context.text.titleMedium),
             ),
             JoinRequestStatusChip(status: request.status),
           ],
         ),
-        const SizedBox(height: 8),
-        Text(
-          '${JoinRequestStrings.createdLabel}: '
-          '${formatJoinRequestDate(request.createdAt)}',
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        const SizedBox(height: AppSpace.sm),
+        InfoRow(
+          icon: Icons.send_outlined,
+          label: JoinRequestStrings.createdLabel,
+          value: formatJoinRequestDate(request.createdAt),
         ),
-        Text(
-          '${JoinRequestStrings.expiresLabel}: '
-          '${formatJoinRequestDate(request.expiresAt)}',
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        InfoRow(
+          icon: Icons.hourglass_bottom_rounded,
+          label: JoinRequestStrings.expiresLabel,
+          value: formatJoinRequestDate(request.expiresAt),
         ),
         if (request.decisionReason != null &&
-            request.decisionReason!.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            '${JoinRequestStrings.reasonLabel}: ${request.decisionReason}',
-            style: const TextStyle(fontSize: 12, color: AppColors.textPrimary),
+            request.decisionReason!.isNotEmpty)
+          InfoRow(
+            icon: Icons.notes_rounded,
+            label: JoinRequestStrings.reasonLabel,
+            value: request.decisionReason!,
           ),
-        ],
         if (request.status.isPending) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: [
-              Expanded(
-                child: FilledButton(
-                  key: Key('join_request_approve_${request.id}'),
-                  onPressed: busy ? null : onApprove,
-                  child: busy
-                      ? const SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text(JoinRequestStrings.approve),
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
                   key: Key('join_request_reject_${request.id}'),
                   onPressed: busy ? null : onReject,
                   child: const Text(JoinRequestStrings.reject),
+                ),
+              ),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: FilledButton(
+                  key: Key('join_request_approve_${request.id}'),
+                  onPressed: busy ? null : onApprove,
+                  child: busy
+                      ? const ButtonSpinner()
+                      : const Text(JoinRequestStrings.approve),
                 ),
               ),
             ],
@@ -405,7 +355,6 @@ class _RejectReasonDialogState extends State<_RejectReasonDialog> {
       decoration: const InputDecoration(
         labelText: JoinRequestStrings.rejectReasonLabel,
         hintText: JoinRequestStrings.rejectReasonHint,
-        border: OutlineInputBorder(),
       ),
     ),
     actions: [
@@ -420,32 +369,4 @@ class _RejectReasonDialogState extends State<_RejectReasonDialog> {
       ),
     ],
   );
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.text, this.info = false, this.action});
-
-  final String text;
-  final bool info;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = info ? AppColors.primary : AppColors.error;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(text, style: TextStyle(color: color)),
-          if (action != null) ...[const SizedBox(height: 8), action!],
-        ],
-      ),
-    );
-  }
 }

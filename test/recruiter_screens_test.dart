@@ -1,3 +1,4 @@
+import 'package:job_platform_mobile/core/services/file_saver.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -233,12 +234,14 @@ void main() {
       'CandidateApplicationsScreen shows pending AI score text and downloads gateway CV',
       (tester) async {
         final pendingRepo = _PendingCvMockRepo();
+        final saver = _FakeSaver();
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.lightTheme,
             home: CandidateApplicationsScreen(
               repository: pendingRepo,
               isMock: false,
+              fileSaver: saver,
             ),
           ),
         );
@@ -258,10 +261,20 @@ void main() {
           pendingRepo.lastDownloadedCvUrl,
           '/api/applications/cv/binh.pdf',
         );
-        expect(find.text('Đã tải CV ứng viên'), findsOneWidget);
+        expect(saver.saved, ['binh.pdf']);
       },
     );
   });
+}
+
+class _FakeSaver implements IFileSaver {
+  final saved = <String>[];
+
+  @override
+  Future<bool> save(String name, List<int> bytes) async {
+    saved.add(name);
+    return true;
+  }
 }
 
 class _PendingCvMockRepo extends MockRecruiterRepository {

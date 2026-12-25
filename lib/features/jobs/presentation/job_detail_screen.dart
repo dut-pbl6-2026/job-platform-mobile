@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/error/save_failure.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/state_view.dart';
 import '../../auth/domain/models/user_model.dart';
+import '../../saved_jobs/data/api_saved_job_repository.dart';
+import '../../saved_jobs/domain/saved_job_repository.dart';
 import '../data/repositories/api_job_repository.dart';
 import '../domain/models/job_model.dart';
 import '../domain/repositories/job_repository.dart';
@@ -18,8 +23,14 @@ import '../../applications/presentation/apply_job_screen.dart';
 class JobDetailScreen extends StatefulWidget {
   final String jobId;
   final IJobRepository? jobRepository;
+  final ISavedJobRepository? savedJobRepository;
 
-  const JobDetailScreen({super.key, required this.jobId, this.jobRepository});
+  const JobDetailScreen({
+    super.key,
+    required this.jobId,
+    this.jobRepository,
+    this.savedJobRepository,
+  });
 
   @override
   State<JobDetailScreen> createState() => _JobDetailScreenState();
@@ -30,12 +41,49 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   bool _isLoading = true;
   String? _errorMessage;
   JobModel? _job;
+  late final ISavedJobRepository _savedJobs =
+      widget.savedJobRepository ?? ApiSavedJobRepository();
+
+  /// Null until the saved state is known.
+  bool? _saved;
+  bool _saving = false;
+
+  bool get _canSave => AuthSession.instance.resolvedRole == UserRole.user;
+
+  Future<void> _loadSaved() async {
+    if (!_canSave) return;
+    try {
+      final saved = await _savedJobs.isSaved(widget.jobId);
+      if (mounted) setState(() => _saved = saved);
+    } on SaveFailure {
+      // The toggle stays usable: saving twice is harmless.
+      if (mounted) setState(() => _saved = false);
+    }
+  }
+
+  Future<void> _toggleSaved() async {
+    final saved = _saved;
+    if (saved == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      saved
+          ? await _savedJobs.unsave(widget.jobId)
+          : await _savedJobs.save(widget.jobId);
+      if (!mounted) return;
+      setState(() => _saved = !saved);
+      showAppSnack(context, saved ? 'Đã bỏ lưu việc làm.' : 'Đã lưu việc làm.');
+    } on SaveFailure catch (e) {
+      if (mounted) showAppSnack(context, e.message);
+    }
+    if (mounted) setState(() => _saving = false);
+  }
 
   @override
   void initState() {
     super.initState();
     _jobRepository = widget.jobRepository ?? ApiJobRepository();
     _fetchJobDetail();
+    _loadSaved();
   }
 
   Future<void> _fetchJobDetail() async {
@@ -73,24 +121,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     final shareUrl = 'https://jobplatform.vn/jobs/${_job!.id}';
     Clipboard.setData(ClipboardData(text: shareUrl));
 
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Row(
-          children: [
-            const Icon(Icons.check_circle, color: Colors.white, size: 18),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Đã sao chép liên kết việc làm: $shareUrl',
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    showAppSnack(context, 'Đã sao chép liên kết việc làm');
   }
 
   void _handlePrimaryAction() {
@@ -194,19 +225,20 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Chi tiết việc làm'),
-        centerTitle: true,
-        elevation: 0,
         actions: [
-          if (_job != null) ...[
+          if (_canSave && _job != null && !_job!.isExternalCrawledJob)
             IconButton(
-              icon: const Icon(Icons.share_outlined),
-              tooltip: 'Chia sẻ',
-              onPressed: _handleShare,
+              key: const Key('job_save_toggle'),
+              tooltip: _saved == true ? 'Bỏ lưu' : 'Lưu việc làm',
+              onPressed: _saved == null || _saving ? null : _toggleSaved,
+              icon: Icon(
+                _saved == true
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+              ),
             ),
-          ],
         ],
       ),
       body: _buildBody(),
@@ -226,66 +258,39 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     }
 
     if (_errorMessage != null || _job == null) {
-      return _buildErrorState();
-    }
-
-    return RefreshIndicator(
-      onRefresh: _fetchJobDetail,
-      color: AppColors.primary,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      return StateView(
+        icon: Icons.error_outline_rounded,
+        tone: AppTone.danger,
+        title: _errorMessage ?? 'Không tìm thấy việc làm',
+        message: 'Tin tuyển dụng có thể đã hết hạn hoặc bị gỡ.',
+        action: Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.sm,
           children: [
-            JobDetailHeader(job: _job!),
-            JobDetailContent(job: _job!),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.1),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.error_outline_rounded,
-                size: 44,
-                color: AppColors.error,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              _errorMessage ?? 'Không tìm thấy việc làm',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Tin tuyển dụng có thể đã hết hạn hoặc bị gỡ bởi nhà tuyển dụng.',
-              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
             OutlinedButton(
               onPressed: () => context.pop(),
               child: const Text('Quay lại danh sách'),
             ),
+            FilledButton(
+              onPressed: _fetchJobDetail,
+              child: const Text('Thử lại'),
+            ),
           ],
         ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _fetchJobDetail,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(AppSpace.lg),
+        children: [
+          JobDetailHeader(job: _job!),
+          const SizedBox(height: AppSpace.md),
+          JobDetailContent(job: _job!),
+        ],
       ),
     );
   }

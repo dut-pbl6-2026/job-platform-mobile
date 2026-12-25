@@ -157,10 +157,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Widget _buildVerified() {
     return Column(
       children: [
-        const Icon(
+        Icon(
           Icons.check_circle_outline,
           size: 48,
-          color: AppColors.success,
+          color: context.palette.success.ink,
         ),
         const SizedBox(height: 16),
         const Text(verifiedMessage, textAlign: TextAlign.center),
@@ -180,7 +180,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.error_outline, size: 48, color: AppColors.error),
+        Icon(Icons.error_outline, size: 48, color: context.palette.danger.ink),
         const SizedBox(height: 16),
         const Text(invalidLinkMessage, textAlign: TextAlign.center),
         const SizedBox(height: 24),
@@ -197,9 +197,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         if (_resendEmail.isEmpty)
           const SizedBox.shrink()
         else if (!_emailPattern.hasMatch(_resendEmail))
-          const Text(
+          Text(
             resendEmailInvalidMessage,
-            style: TextStyle(fontSize: 13, color: AppColors.error),
+            style: TextStyle(fontSize: 13, color: context.palette.danger.ink),
           )
         else
           ResendVerificationButton(email: _resendEmail, authRepository: _repo),
@@ -216,7 +216,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Icon(Icons.cloud_off_outlined, size: 48, color: AppColors.error),
+        Icon(
+          Icons.cloud_off_outlined,
+          size: 48,
+          color: context.palette.danger.ink,
+        ),
         const SizedBox(height: 16),
         Text(
           _retryMessage ?? genericVerifyFailedMessage,

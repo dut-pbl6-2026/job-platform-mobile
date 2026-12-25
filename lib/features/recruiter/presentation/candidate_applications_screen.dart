@@ -1,25 +1,31 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/error/error_mapper.dart';
+import '../../../core/services/file_saver.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../applications/data/repositories/api_application_repository.dart';
+import '../../../core/utils/format_utils.dart';
+import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/state_view.dart';
+import '../../collaboration/presentation/collaboration_labels.dart';
 import '../data/repositories/api_recruiter_repository.dart';
 import '../domain/models/recruiter_models.dart';
 import '../domain/repositories/recruiter_repository.dart';
+import 'candidate_detail_screen.dart';
 
-/// Candidate Applications Review Screen for Recruiters — Faithful implementation of Figma #2178:6438
-/// ("SRS / iPhone 390 / Hồ sơ ứng viên")
+/// Applications a recruiter reviews, for one job or all of them.
 class CandidateApplicationsScreen extends StatefulWidget {
   final IRecruiterRepository? repository;
   final String? jobId;
   final bool? isMock;
+  final IFileSaver fileSaver;
 
   const CandidateApplicationsScreen({
     super.key,
     this.repository,
     this.jobId,
     this.isMock,
+    this.fileSaver = const DeviceFileSaver(),
   });
 
   @override
@@ -34,6 +40,7 @@ class _CandidateApplicationsScreenState
   bool _isLoading = true;
   String? _errorMessage;
   bool _isMockMode = false;
+  String? _filter;
 
   @override
   void initState() {
@@ -73,602 +80,164 @@ class _CandidateApplicationsScreenState
     }
   }
 
-  Future<void> _updateStatus(int index, String newStatus) async {
-    final cand = _candidates[index];
-    try {
-      final success = await _repository.updateCandidateStatus(
-        cand.id,
-        newStatus,
-      );
-      if (!mounted) return;
-
-      if (success) {
-        setState(() {
-          _candidates[index] = cand.copyWith(status: newStatus);
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Đã cập nhật trạng thái ứng viên thành: $newStatus'),
-            backgroundColor: AppColors.success,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Không thể cập nhật trạng thái ứng viên. Vui lòng thử lại.',
-            ),
-            backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            failureMessage(
-              e,
-              fallback:
-                  'Không cập nhật được trạng thái ứng viên. Vui lòng thử lại.',
-            ),
-          ),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
+  void _open(CandidateApplication candidate) {
+    Navigator.of(context, rootNavigator: true).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CandidateDetailScreen(
+          candidate: candidate,
+          repository: _repository,
+          fileSaver: widget.fileSaver,
+          onStatusChanged: (status) {
+            final index = _candidates.indexWhere((c) => c.id == candidate.id);
+            if (index < 0 || !mounted) return;
+            setState(
+              () => _candidates[index] = _candidates[index].copyWith(
+                status: status,
+              ),
+            );
+          },
         ),
-      );
-    }
-  }
-
-  void _showCandidateDetail(int index) {
-    final cand = _candidates[index];
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: AppColors.border,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-                    child: Text(
-                      cand.name.isNotEmpty ? cand.name[0] : 'U',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          cand.name,
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        Text(
-                          '${cand.title}${cand.experience.isNotEmpty ? ' · ${cand.experience}' : ''}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              const Divider(height: 1),
-              const SizedBox(height: 14),
-
-              // CV File (interactive inspection & safe HTTPS link copy — APP-01-05, SEC-05)
-              InkWell(
-                key: Key('open_candidate_cv_${cand.id}'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => _handleInspectCv(sheetContext, cand),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceVariant,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.picture_as_pdf_rounded,
-                        color: AppColors.error,
-                        size: 28,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              cand.cvName,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const Text(
-                              'Đính kèm trong hồ sơ · Nhấn để xem liên kết tải',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: AppColors.textHint,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.download_rounded,
-                        color: AppColors.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 18),
-              const Text(
-                'Cập nhật trạng thái ứng tuyển:',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 10),
-
-              // Status buttons per SRS 3.5.4 (pending, reviewed, shortlisted, accepted, rejected)
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children:
-                    const [
-                      'Chờ xem',
-                      'Đã xem',
-                      'Phù hợp',
-                      'Được nhận',
-                      'Từ chối',
-                    ].map((status) {
-                      final isCurrent = cand.status == status;
-                      return ChoiceChip(
-                        label: Text(status),
-                        selected: isCurrent,
-                        onSelected: (selected) {
-                          if (selected) {
-                            Navigator.pop(sheetContext);
-                            _updateStatus(index, status);
-                          }
-                        },
-                      );
-                    }).toList(),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Future<void> _handleInspectCv(
-    BuildContext sheetContext,
-    CandidateApplication cand,
-  ) async {
-    final rawUrl = cand.cvUrl?.trim() ?? '';
-    if (ApiApplicationRepository.isGatewayCvPath(rawUrl)) {
-      try {
-        final bytes = await _repository.downloadCvBytes(rawUrl);
-        if (!mounted) return;
-        await showDialog<void>(
-          context: context,
-          builder: (dialogContext) => AlertDialog(
-            title: const Text('Đã tải CV ứng viên'),
-            content: Text(
-              'Tệp: ${cand.cvName}\n'
-              'Dung lượng: ${(bytes.length / 1024).toStringAsFixed(1)} KB',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Đóng'),
-              ),
-            ],
-          ),
-        );
-      } catch (e) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e is ApplicationRepositoryException
-                  ? e.message
-                  : 'Không thể tải tệp CV: ${cand.cvName}',
-            ),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-      return;
-    }
-
-    final uri = Uri.tryParse(rawUrl);
-    final hasSafeUrl =
-        uri != null &&
-        uri.scheme.toLowerCase() == 'https' &&
-        uri.host.isNotEmpty;
-
-    if (!hasSafeUrl) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Tệp đính kèm: ${cand.cvName} (chưa có liên kết tải hợp lệ)',
-          ),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    await Clipboard.setData(ClipboardData(text: rawUrl));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Đã sao chép liên kết tải CV: ${cand.cvName}'),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
       ),
     );
-  }
-
-  String get _overviewJobTitle {
-    if (_candidates.isEmpty) return 'Tất cả vị trí';
-    final titles = _candidates
-        .map((c) => c.title.trim())
-        .where((t) => t.isNotEmpty)
-        .toSet();
-    if (titles.length == 1) return titles.first;
-    return widget.jobId != null ? _candidates.first.title : 'Tất cả vị trí';
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          'Hồ sơ ứng viên',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
-      ),
-      body: SafeArea(
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _errorMessage != null
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Hồ sơ ứng viên'),
+      actions: [
+        if (widget.jobId != null)
+          IconButton(
+            icon: const Icon(Icons.account_tree_outlined),
+            tooltip: 'Quy trình tuyển dụng',
+            onPressed: () =>
+                context.push('/recruiter/jobs/${widget.jobId}/stages'),
+          ),
+      ],
+    ),
+    body: _body(),
+  );
+
+  Widget _body() {
+    if (_isLoading) return const ListSkeleton();
+    if (_errorMessage != null) {
+      return StateView.error(title: _errorMessage!, onRetry: _fetchCandidates);
+    }
+    final titles = {
+      for (final c in _candidates)
+        if (c.title.trim().isNotEmpty) c.title.trim(),
+    };
+    final visible = [
+      for (final c in _candidates)
+        if (_filter == null || c.status == _filter) c,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_candidates.isNotEmpty)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+            child: Row(
+              children: [
+                for (final status in <String?>[
+                  null,
+                  ...{for (final c in _candidates) c.status},
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpace.sm),
+                    child: ChoiceChip(
+                      label: Text(status ?? 'Tất cả'),
+                      selected: _filter == status,
+                      onSelected: (_) => setState(() => _filter = status),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: _fetchCandidates,
+            child: _candidates.isEmpty
+                ? const StateView(
+                    icon: Icons.group_outlined,
+                    title: 'Chưa có hồ sơ ứng tuyển',
+                    message:
+                        'Hồ sơ của ứng viên sẽ hiện ở đây khi họ ứng tuyển.',
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(AppSpace.lg),
                     children: [
-                      const Icon(
-                        Icons.error_outline_rounded,
-                        size: 48,
-                        color: AppColors.error,
-                      ),
-                      const SizedBox(height: 12),
+                      if (_isMockMode) ...[
+                        const StatusPill(
+                          'Dữ liệu mẫu (Mock Flag)',
+                          tone: AppTone.info,
+                        ),
+                        const SizedBox(height: AppSpace.sm),
+                      ],
                       Text(
-                        _errorMessage!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.textSecondary),
+                        '${titles.length == 1 ? titles.first : 'Tất cả vị trí'} · ${_candidates.length} hồ sơ',
+                        style: context.text.bodySmall,
                       ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: _fetchCandidates,
-                        child: const Text('Thử lại'),
-                      ),
+                      const SizedBox(height: AppSpace.sm),
+                      for (final candidate in visible) ...[
+                        _card(candidate),
+                        const SizedBox(height: AppSpace.md),
+                      ],
                     ],
                   ),
-                ),
-              )
-            : SingleChildScrollView(
-                padding: const EdgeInsets.only(
-                  left: 16,
-                  right: 16,
-                  top: 14,
-                  bottom: 90,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Mock Flag Banner if mock data is used
-                    if (_isMockMode)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 14),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFDBEAFE)),
-                        ),
-                        child: const Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.science_outlined,
-                              color: Color(0xFF2563EB),
-                              size: 20,
-                            ),
-                            SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Chế độ dữ liệu mẫu (Mock Flag): Đang hiển thị ứng viên mẫu cho mục đích kiểm thử và duyệt giao diện.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF1D4ED8),
-                                  height: 1.35,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-
-                    // 1. Overview Card (Figma #2178:6445)
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: AppColors.primary.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: const Icon(
-                              Icons.group_outlined,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '$_overviewJobTitle · ${_candidates.length} hồ sơ',
-                                  style: const TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                const Text(
-                                  'Chờ xem · Đã xem · Phù hợp · Được nhận',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    const Text(
-                      'Danh sách ứng viên ứng tuyển',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    // 2. Candidate Cards (Figma #2178:6448, #2178:6453)
-                    ..._candidates.asMap().entries.map((entry) {
-                      final index = entry.key;
-                      final cand = entry.value;
-                      final status = cand.status;
-
-                      final statusColor = switch (status) {
-                        'Được nhận' => AppColors.success,
-                        'Phù hợp' => AppColors.secondary,
-                        'Đã xem' => AppColors.primary,
-                        'Từ chối' => AppColors.error,
-                        _ => AppColors.warning,
-                      };
-
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.border),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 20,
-                                  backgroundColor: AppColors.primary.withValues(
-                                    alpha: 0.1,
-                                  ),
-                                  child: Text(
-                                    cand.name.isNotEmpty ? cand.name[0] : 'U',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        cand.name,
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.bold,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        '${cand.title}${cand.experience.isNotEmpty ? ' · ${cand.experience}' : ''}',
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.textSecondary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: statusColor.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    status,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: statusColor,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.08,
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    cand.isScorePending
-                                        ? 'Đang chấm điểm AI...'
-                                        : 'Điểm phù hợp AI: ${cand.matchScore}%',
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  'Ứng tuyển: ${cand.appliedDate}',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: AppColors.textHint,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton(
-                                onPressed: () => _showCandidateDetail(index),
-                                style: OutlinedButton.styleFrom(
-                                  side: const BorderSide(
-                                    color: AppColors.primary,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  minimumSize: const Size(0, 38),
-                                ),
-                                child: Text(
-                                  'Xem hồ sơ ${cand.name}',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-              ),
-      ),
+          ),
+        ),
+      ],
     );
   }
+
+  Widget _card(CandidateApplication candidate) => SectionCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(candidate.name, style: context.text.titleMedium),
+        Text(
+          [
+            candidate.title,
+            if (candidate.experience.isNotEmpty) candidate.experience,
+          ].join(' · '),
+          style: context.text.bodySmall,
+        ),
+        const SizedBox(height: AppSpace.sm),
+        Wrap(
+          spacing: AppSpace.sm,
+          runSpacing: AppSpace.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            StatusPill(
+              candidate.status,
+              tone: applicationStatusTone(candidate.status),
+            ),
+            StatusPill(
+              candidate.isScorePending
+                  ? 'Đang chấm điểm AI...'
+                  : 'Điểm phù hợp AI: ${candidate.matchScore}%',
+              tone: AppTone.info,
+            ),
+            if (candidate.appliedDate.isNotEmpty)
+              MetaText(
+                Icons.schedule_rounded,
+                FormatUtils.formatIsoText(candidate.appliedDate),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.md),
+        OutlinedButton(
+          onPressed: () => _open(candidate),
+          child: Text(
+            'Xem hồ sơ ${candidate.name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    ),
+  );
 }

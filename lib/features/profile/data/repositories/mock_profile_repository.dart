@@ -1,6 +1,7 @@
 import 'dart:async';
 import '../../../../core/session/auth_session.dart';
 import '../../domain/models/profile_model.dart';
+import '../../domain/models/profile_sections.dart';
 import '../../domain/repositories/profile_repository.dart';
 
 /// In-memory mock implementation of [IProfileRepository]
@@ -244,5 +245,90 @@ class MockProfileRepository implements IProfileRepository {
   /// Helper for unit tests to reset data
   void reset() {
     _initSeedProfile();
+  }
+
+  int _nextItemId = 0;
+
+  @override
+  Future<void> createItem(String path, Map<String, Object?> body) async =>
+      _editItems(
+        path,
+        (items) => [
+          ...items,
+          ProfileEntry(
+            id: 'item-${++_nextItemId}',
+            sortOrder: items.length,
+            values: body,
+          ),
+        ],
+      );
+
+  @override
+  Future<void> updateItem(
+    String path,
+    String id,
+    Map<String, Object?> body,
+  ) async => _editItems(
+    path,
+    (items) => [
+      for (final item in items)
+        item.id == id
+            ? ProfileEntry(
+                id: id,
+                sortOrder: item.sortOrder,
+                values: body,
+                entries: item.entries,
+              )
+            : item,
+    ],
+  );
+
+  @override
+  Future<void> deleteItem(String path, String id) async => _editItems(
+    path,
+    (items) => items.where((item) => item.id != id).toList(),
+  );
+
+  @override
+  Future<void> reorderItems(String path, List<String> ids) async => _editItems(
+    path,
+    (items) => [
+      for (final (index, id) in ids.indexed)
+        for (final item in items.where((item) => item.id == id))
+          ProfileEntry(
+            id: item.id,
+            sortOrder: index,
+            values: item.values,
+            entries: item.entries,
+          ),
+    ],
+  );
+
+  /// Applies [edit] to the list behind a section path.
+  void _editItems(
+    String path,
+    List<ProfileEntry> Function(List<ProfileEntry> items) edit,
+  ) {
+    final parts = path.split('/');
+    final key = parts.first == customSectionsPath
+        ? customSectionsKey
+        : parts.first;
+    var items = _profile.section(key);
+    if (parts.length == 3) {
+      items = [
+        for (final section in items)
+          section.id == parts[1]
+              ? ProfileEntry(
+                  id: section.id,
+                  sortOrder: section.sortOrder,
+                  values: section.values,
+                  entries: edit(section.entries),
+                )
+              : section,
+      ];
+    } else {
+      items = edit(items);
+    }
+    _profile = _profile.copyWith(sections: {..._profile.sections, key: items});
   }
 }

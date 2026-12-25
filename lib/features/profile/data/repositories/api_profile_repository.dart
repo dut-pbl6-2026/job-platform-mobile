@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/config/mock_fallback.dart';
+import '../../../../core/error/save_failure.dart';
 import '../../../../core/network/dio_provider.dart';
 import '../../../../core/session/auth_session.dart';
 import '../../../../core/utils/format_utils.dart';
@@ -264,6 +265,7 @@ class ApiProfileRepository implements IProfileRepository {
               ? FormatUtils.formatIsoDateOnly(education.endDate!)
               : null,
           'grade': education.grade,
+          'description': education.description,
         },
       );
 
@@ -296,6 +298,7 @@ class ApiProfileRepository implements IProfileRepository {
               ? FormatUtils.formatIsoDateOnly(education.endDate!)
               : null,
           'grade': education.grade,
+          'description': education.description,
         },
       );
       if (response.statusCode == 200 || response.statusCode == 204) {
@@ -324,6 +327,33 @@ class ApiProfileRepository implements IProfileRepository {
         debugPrint('[ApiProfileRepository] deleteEducation failed: ${e.type}');
       }
       throw _failure('Không thể xóa thông tin học vấn');
+    }
+  }
+
+  @override
+  Future<void> createItem(String path, Map<String, Object?> body) =>
+      _write(() => _dio.post('/api/profiles/$path', data: body));
+
+  @override
+  Future<void> updateItem(String path, String id, Map<String, Object?> body) =>
+      _write(() => _dio.put('/api/profiles/$path/$id', data: body));
+
+  @override
+  Future<void> deleteItem(String path, String id) =>
+      _write(() => _dio.delete('/api/profiles/$path/$id'));
+
+  @override
+  Future<void> reorderItems(String path, List<String> ids) =>
+      _write(() => _dio.put('/api/profiles/$path/order', data: {'ids': ids}));
+
+  Future<void> _write(Future<Response<dynamic>> Function() request) async {
+    try {
+      await request();
+    } on DioException catch (e) {
+      throw SaveFailure.fromDio(
+        e,
+        fallback: 'Không lưu được hồ sơ. Vui lòng thử lại.',
+      );
     }
   }
 }

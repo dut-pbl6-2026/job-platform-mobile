@@ -46,14 +46,50 @@ class AccountMenuSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             _AccountHeader(user: user, role: role),
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: context.palette.rule),
             ListTile(
               key: const Key('account_menu_profile'),
               leading: const Icon(Icons.person_outline_rounded),
               title: const Text(AccountMenuStrings.profile),
               onTap: () => open(AppRoutes.profile),
             ),
+            ListTile(
+              key: const Key('account_menu_interviews'),
+              leading: const Icon(Icons.event_outlined),
+              title: const Text(AccountMenuStrings.interviews),
+              onTap: () => open(AppRoutes.interviews),
+            ),
+            ListTile(
+              key: const Key('account_menu_inbox'),
+              leading: const Icon(Icons.inbox_outlined),
+              title: const Text(AccountMenuStrings.inbox),
+              onTap: () => open(AppRoutes.inbox),
+            ),
+            ListTile(
+              key: const Key('account_menu_notifications'),
+              leading: const Icon(Icons.notifications_none_rounded),
+              title: const Text(AccountMenuStrings.notifications),
+              onTap: () => open(AppRoutes.notifications),
+            ),
+            ListTile(
+              key: const Key('account_menu_settings'),
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text(AccountMenuStrings.settings),
+              onTap: () => open(AppRoutes.settings),
+            ),
             if (role == UserRole.user) ...[
+              ListTile(
+                key: const Key('account_menu_cv'),
+                leading: const Icon(Icons.description_outlined),
+                title: const Text(AccountMenuStrings.cv),
+                onTap: () => open(AppRoutes.cv),
+              ),
+              ListTile(
+                key: const Key('account_menu_saved_jobs'),
+                leading: const Icon(Icons.bookmark_border_rounded),
+                title: const Text(AccountMenuStrings.savedJobs),
+                onTap: () => open(AppRoutes.savedJobs),
+              ),
               ListTile(
                 key: const Key('account_menu_applications'),
                 leading: const Icon(Icons.history_edu_outlined),
@@ -86,14 +122,23 @@ class AccountMenuSheet extends StatelessWidget {
                 title: const Text(AccountMenuStrings.company),
                 onTap: () => open(AppRoutes.companyProfile),
               ),
+              ListTile(
+                key: const Key('account_menu_email_templates'),
+                leading: const Icon(Icons.mail_outline_rounded),
+                title: const Text(AccountMenuStrings.emailTemplates),
+                onTap: () => open(AppRoutes.recruiterEmailTemplates),
+              ),
             ],
-            const Divider(height: 1, color: AppColors.divider),
+            Divider(height: 1, color: context.palette.rule),
             ListTile(
               key: const Key('account_menu_sign_out'),
-              leading: const Icon(Icons.logout_rounded, color: AppColors.error),
-              title: const Text(
+              leading: Icon(
+                Icons.logout_rounded,
+                color: context.palette.danger.ink,
+              ),
+              title: Text(
                 AccountMenuStrings.signOut,
-                style: TextStyle(color: AppColors.error),
+                style: TextStyle(color: context.palette.danger.ink),
               ),
               onTap: () {
                 Navigator.of(context).pop();
@@ -133,10 +178,10 @@ class _AccountHeader extends StatelessWidget {
                       : AccountMenuStrings.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                    color: context.palette.ink,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -144,10 +189,7 @@ class _AccountHeader extends StatelessWidget {
                   email.isNotEmpty ? email : AccountMenuStrings.noEmail,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: context.palette.muted),
                 ),
                 if (role != null) ...[
                   const SizedBox(height: 6),
@@ -157,15 +199,15 @@ class _AccountHeader extends StatelessWidget {
                       vertical: 3,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.primaryLight,
+                      color: context.palette.info.soft,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       role!.displayName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.primary,
+                        color: context.palette.accent,
                       ),
                     ),
                   ),

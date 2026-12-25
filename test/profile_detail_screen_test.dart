@@ -103,7 +103,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify Edit dialog is opened
-    expect(find.text('Chỉnh sửa thông tin cá nhân'), findsOneWidget);
+    expect(find.text('Chỉnh sửa hồ sơ'), findsOneWidget);
     expect(find.text('Lưu thay đổi'), findsOneWidget);
   });
 
