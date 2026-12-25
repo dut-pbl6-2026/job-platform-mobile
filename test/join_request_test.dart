@@ -531,6 +531,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(JoinRequestStrings.showingCount(2, 3)), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('join_requests_load_more')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byKey(const Key('join_requests_load_more')), findsOneWidget);
       expect(
         find.byKey(const Key('join_request_approve_pending-3')),

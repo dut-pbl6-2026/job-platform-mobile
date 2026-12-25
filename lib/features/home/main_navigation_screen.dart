@@ -259,23 +259,23 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       return Scaffold(
         body: resolvedBody,
         bottomNavigationBar: showNavBar
-            ? NavigationBar(
-                selectedIndex: selectedIndex,
-                onDestinationSelected: (idx) =>
-                    _onRoleDestinationSelected(idx, destinations),
-                backgroundColor: Colors.white,
-                indicatorColor: AppColors.primary.withValues(alpha: 0.12),
-                elevation: 8,
-                destinations: destinations.map((item) {
-                  return NavigationDestination(
-                    icon: Icon(item.icon),
-                    selectedIcon: Icon(
-                      item.selectedIcon,
-                      color: AppColors.primary,
-                    ),
-                    label: item.label,
-                  );
-                }).toList(),
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: context.palette.rule)),
+                ),
+                child: NavigationBar(
+                  selectedIndex: selectedIndex,
+                  onDestinationSelected: (idx) =>
+                      _onRoleDestinationSelected(idx, destinations),
+                  destinations: [
+                    for (final item in destinations)
+                      NavigationDestination(
+                        icon: Icon(item.icon),
+                        selectedIcon: Icon(item.selectedIcon),
+                        label: item.label,
+                      ),
+                  ],
+                ),
               )
             : null,
       );
@@ -337,15 +337,15 @@ class JobBottomNavigation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: context.palette.surface,
       clipBehavior: Clip.none, // Cho phép phần tử con nhô lên trên thanh bar
       child: SafeArea(
         top: false,
         child: Container(
           height: AppDimensions.navigationHeight,
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: Color(0xFFE8F0FA))),
+          decoration: BoxDecoration(
+            color: context.palette.surface,
+            border: Border(top: BorderSide(color: context.palette.rule)),
           ),
           child: Row(
             // Ép chiều cao mỗi tab luôn bằng đúng chiều cao thanh điều hướng (74px)
@@ -383,7 +383,7 @@ class JobBottomNavigation extends StatelessWidget {
                                       height: 48,
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: Colors.white,
+                                        color: context.palette.surface,
                                         boxShadow: [
                                           BoxShadow(
                                             color: const Color(
@@ -403,11 +403,11 @@ class JobBottomNavigation extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
                                       color: i == selectedIndex
-                                          ? Colors.white
+                                          ? context.palette.surface
                                           : Colors.transparent,
                                       border: Border.all(
                                         color: i == selectedIndex
-                                            ? const Color(0xFFC7DEFF)
+                                            ? context.palette.rule
                                             : Colors.transparent,
                                         width: 1,
                                       ),
@@ -422,7 +422,9 @@ class JobBottomNavigation extends StatelessWidget {
                                         child: SizedBox(
                                           width: 23,
                                           height: 23,
-                                          child: Center(child: _buildIcon(i)),
+                                          child: Center(
+                                            child: _buildIcon(context, i),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -438,14 +440,14 @@ class JobBottomNavigation extends StatelessWidget {
                             child: AnimatedDefaultTextStyle(
                               duration: const Duration(milliseconds: 200),
                               curve: Curves.easeInOut,
-                              style: TextStyle(
-                                fontSize: 8,
+                              style: context.text.labelSmall!.copyWith(
+                                fontSize: 11,
                                 fontWeight: i == selectedIndex
                                     ? FontWeight.w600
                                     : FontWeight.w500,
                                 color: i == selectedIndex
-                                    ? AppColors.primary
-                                    : AppColors.darkSurface,
+                                    ? context.palette.accent
+                                    : context.palette.ink,
                               ),
                               child: Text(
                                 _labels[i],
@@ -467,9 +469,9 @@ class JobBottomNavigation extends StatelessWidget {
     );
   }
 
-  Widget _buildIcon(int index) {
+  Widget _buildIcon(BuildContext context, int index) {
     final isSelected = index == selectedIndex;
-    final iconColor = isSelected ? AppColors.primary : AppColors.darkSurface;
+    final iconColor = isSelected ? context.palette.accent : context.palette.ink;
 
     return switch (index) {
       0 => DesignAsset('nav-home', width: 23, height: 23, color: iconColor),

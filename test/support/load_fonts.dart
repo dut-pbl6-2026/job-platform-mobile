@@ -1,8 +1,10 @@
 import 'package:flutter/services.dart';
 
 Future<void> loadAppFonts() async {
-  final loader = FontLoader('Roboto')
-    ..addFont(rootBundle.load('assets/fonts/Roboto-Variable.ttf'));
+  final loader = FontLoader('BeVietnamPro');
+  for (final weight in [400, 500, 600, 700, 800]) {
+    loader.addFont(rootBundle.load('assets/fonts/BeVietnamPro-$weight.ttf'));
+  }
   await loader.load();
   await (FontLoader(
     'MaterialIcons',

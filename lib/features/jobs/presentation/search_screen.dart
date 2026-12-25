@@ -314,7 +314,7 @@ class _SearchScreenState extends State<SearchScreen> {
             }).toList();
 
             return Material(
-              color: Colors.white,
+              color: context.palette.surface,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(20),
               ),
@@ -330,7 +330,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: AppColors.border,
+                          color: context.palette.rule,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -345,12 +345,12 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          Text(
                             'Chọn địa điểm làm việc',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.textPrimary,
+                              color: context.palette.ink,
                             ),
                           ),
                           IconButton(
@@ -367,23 +367,23 @@ class _SearchScreenState extends State<SearchScreen> {
                       child: Container(
                         height: 44,
                         decoration: BoxDecoration(
-                          color: AppColors.background,
+                          color: context.palette.ground,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.border),
+                          border: Border.all(color: context.palette.rule),
                         ),
                         child: TextField(
                           onChanged: (val) =>
                               setSheetState(() => searchQuery = val),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             hintText: 'Tìm tỉnh, thành phố...',
                             hintStyle: TextStyle(
                               fontSize: 13,
-                              color: AppColors.textHint,
+                              color: context.palette.muted,
                             ),
                             prefixIcon: Icon(
                               Icons.search_rounded,
                               size: 20,
-                              color: AppColors.textSecondary,
+                              color: context.palette.muted,
                             ),
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(vertical: 10),
@@ -427,7 +427,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         ),
                       ),
                     ),
-                    const Divider(height: 20, color: AppColors.border),
+                    Divider(height: 20, color: context.palette.rule),
 
                     // List of 34 merged provinces
                     Expanded(
@@ -435,23 +435,23 @@ class _SearchScreenState extends State<SearchScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         itemCount: filteredProvinces.length + 1,
                         separatorBuilder: (context, index) =>
-                            const Divider(height: 1, color: AppColors.border),
+                            Divider(height: 1, color: context.palette.rule),
                         itemBuilder: (context, index) {
                           if (index == 0) {
                             final isSelected = _selectedLocation.isEmpty;
                             return ListTile(
-                              leading: const Icon(
+                              leading: Icon(
                                 Icons.public_rounded,
-                                color: AppColors.primary,
+                                color: context.palette.accent,
                               ),
                               title: const Text(
                                 'Tất cả địa điểm (Toàn quốc)',
                                 style: TextStyle(fontSize: 14),
                               ),
                               trailing: isSelected
-                                  ? const Icon(
+                                  ? Icon(
                                       Icons.check_rounded,
-                                      color: AppColors.primary,
+                                      color: context.palette.accent,
                                     )
                                   : null,
                               onTap: () => Navigator.of(context).pop(''),
@@ -461,9 +461,9 @@ class _SearchScreenState extends State<SearchScreen> {
                           final province = filteredProvinces[index - 1];
                           final isSelected = _selectedLocation == province.name;
                           return ListTile(
-                            leading: const Icon(
+                            leading: Icon(
                               Icons.location_on_outlined,
-                              color: AppColors.textSecondary,
+                              color: context.palette.muted,
                               size: 20,
                             ),
                             title: Text(
@@ -474,21 +474,21 @@ class _SearchScreenState extends State<SearchScreen> {
                                     ? FontWeight.bold
                                     : FontWeight.normal,
                                 color: isSelected
-                                    ? AppColors.primary
-                                    : AppColors.textPrimary,
+                                    ? context.palette.accent
+                                    : context.palette.ink,
                               ),
                             ),
                             subtitle: Text(
                               province.region,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
-                                color: AppColors.textSecondary,
+                                color: context.palette.muted,
                               ),
                             ),
                             trailing: isSelected
-                                ? const Icon(
+                                ? Icon(
                                     Icons.check_rounded,
-                                    color: AppColors.primary,
+                                    color: context.palette.accent,
                                   )
                                 : null,
                             onTap: () =>
@@ -526,15 +526,15 @@ class _SearchScreenState extends State<SearchScreen> {
         style: TextStyle(
           fontSize: 12,
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-          color: isSelected ? Colors.white : AppColors.textPrimary,
+          color: isSelected ? context.palette.onAction : context.palette.ink,
         ),
       ),
       selected: isSelected,
-      selectedColor: AppColors.primary,
-      backgroundColor: AppColors.surface,
+      selectedColor: context.palette.action,
+      backgroundColor: context.palette.surface,
       showCheckmark: false,
       side: BorderSide(
-        color: isSelected ? AppColors.primary : AppColors.border,
+        color: isSelected ? context.palette.accent : context.palette.rule,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       onSelected: (_) => onSelect(value),
@@ -546,7 +546,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final matchingSuggestions = _getMatchingSuggestions(_searchController.text);
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: context.palette.ground,
       appBar: _buildSearchAppBar(),
       body: SafeArea(
         child: Stack(
@@ -573,7 +573,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final activeFiltersCount = _filterParams.activeFilterCount;
 
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: context.palette.surface,
       elevation: 2,
       automaticallyImplyLeading: false,
       toolbarHeight: 114,
@@ -586,9 +586,9 @@ class _SearchScreenState extends State<SearchScreen> {
             Row(
               children: [
                 IconButton(
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_rounded,
-                    color: AppColors.textPrimary,
+                    color: context.palette.ink,
                   ),
                   tooltip: 'Quay lại',
                   onPressed: () {
@@ -603,9 +603,9 @@ class _SearchScreenState extends State<SearchScreen> {
                   child: Container(
                     height: 42,
                     decoration: BoxDecoration(
-                      color: AppColors.background,
+                      color: context.palette.ground,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: context.palette.rule),
                     ),
                     child: TextField(
                       controller: _searchController,
@@ -613,27 +613,27 @@ class _SearchScreenState extends State<SearchScreen> {
                       textInputAction: TextInputAction.search,
                       onChanged: _onSearchChanged,
                       onSubmitted: (val) => _selectSearchTerm(val),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: AppColors.textPrimary,
+                        color: context.palette.ink,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Tên công việc, vị trí, công ty...',
-                        hintStyle: const TextStyle(
-                          color: AppColors.textHint,
+                        hintStyle: TextStyle(
+                          color: context.palette.muted,
                           fontSize: 13,
                         ),
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           Icons.search_rounded,
-                          color: AppColors.primary,
+                          color: context.palette.accent,
                           size: 20,
                         ),
                         suffixIcon: _searchController.text.isNotEmpty
                             ? IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.close_rounded,
                                   size: 18,
-                                  color: AppColors.textSecondary,
+                                  color: context.palette.muted,
                                 ),
                                 onPressed: _clearSearch,
                               )
@@ -656,8 +656,8 @@ class _SearchScreenState extends State<SearchScreen> {
                       icon: Icon(
                         Icons.tune_rounded,
                         color: activeFiltersCount > 0
-                            ? AppColors.primary
-                            : AppColors.textPrimary,
+                            ? context.palette.accent
+                            : context.palette.ink,
                         size: 22,
                       ),
                       tooltip: 'Bộ lọc',
@@ -669,8 +669,8 @@ class _SearchScreenState extends State<SearchScreen> {
                         top: 6,
                         child: Container(
                           padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: AppColors.primary,
+                          decoration: BoxDecoration(
+                            color: context.palette.accent,
                             shape: BoxShape.circle,
                           ),
                           constraints: const BoxConstraints(
@@ -702,12 +702,12 @@ class _SearchScreenState extends State<SearchScreen> {
                 height: 38,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.background,
+                  color: context.palette.ground,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: _selectedLocation.isNotEmpty
-                        ? AppColors.primary.withValues(alpha: 0.5)
-                        : AppColors.border,
+                        ? context.palette.accent.withValues(alpha: 0.5)
+                        : context.palette.rule,
                   ),
                 ),
                 child: Row(
@@ -715,8 +715,8 @@ class _SearchScreenState extends State<SearchScreen> {
                     Icon(
                       Icons.location_on_rounded,
                       color: _selectedLocation.isNotEmpty
-                          ? AppColors.error
-                          : AppColors.textSecondary,
+                          ? context.palette.danger.ink
+                          : context.palette.muted,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -731,8 +731,8 @@ class _SearchScreenState extends State<SearchScreen> {
                               ? FontWeight.w600
                               : FontWeight.normal,
                           color: _selectedLocation.isNotEmpty
-                              ? AppColors.textPrimary
-                              : AppColors.textSecondary,
+                              ? context.palette.ink
+                              : context.palette.muted,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -746,20 +746,20 @@ class _SearchScreenState extends State<SearchScreen> {
                             keepSuggestions: false,
                           );
                         },
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.all(4),
                           child: Icon(
                             Icons.close_rounded,
                             size: 16,
-                            color: AppColors.textSecondary,
+                            color: context.palette.muted,
                           ),
                         ),
                       )
                     else
-                      const Icon(
+                      Icon(
                         Icons.keyboard_arrow_down_rounded,
                         size: 20,
-                        color: AppColors.textSecondary,
+                        color: context.palette.muted,
                       ),
                   ],
                 ),
@@ -774,31 +774,31 @@ class _SearchScreenState extends State<SearchScreen> {
   // --- Real-time Suggestions Overlay while typing ---
   Widget _buildSuggestionsOverlay(List<String> suggestions) {
     return Material(
-      color: Colors.white,
+      color: context.palette.surface,
       child: ListView.separated(
         shrinkWrap: true,
         itemCount: suggestions.length,
         separatorBuilder: (context, index) =>
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: context.palette.rule),
         itemBuilder: (context, index) {
           final suggestion = suggestions[index];
           return ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.search_rounded,
-              color: AppColors.textSecondary,
+              color: context.palette.muted,
               size: 20,
             ),
             title: Text(
               suggestion,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: AppColors.textPrimary,
+                color: context.palette.ink,
                 fontWeight: FontWeight.w500,
               ),
             ),
-            trailing: const Icon(
+            trailing: Icon(
               Icons.north_west_rounded,
-              color: AppColors.textHint,
+              color: context.palette.muted,
               size: 16,
             ),
             onTap: () => _selectSearchTerm(suggestion),
@@ -820,12 +820,12 @@ class _SearchScreenState extends State<SearchScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Row(
+                Row(
                   children: [
                     Icon(
                       Icons.history_rounded,
                       size: 18,
-                      color: AppColors.textSecondary,
+                      color: context.palette.muted,
                     ),
                     SizedBox(width: 6),
                     Text(
@@ -833,7 +833,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                        color: context.palette.ink,
                       ),
                     ),
                   ],
@@ -843,9 +843,12 @@ class _SearchScreenState extends State<SearchScreen> {
                     await HiveCacheService.instance.clearRecentSearches();
                     setState(() => _recentSearches = []);
                   },
-                  child: const Text(
+                  child: Text(
                     'Xóa lịch sử',
-                    style: TextStyle(color: AppColors.error, fontSize: 12),
+                    style: TextStyle(
+                      color: context.palette.danger.ink,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -858,25 +861,22 @@ class _SearchScreenState extends State<SearchScreen> {
                 return InputChip(
                   label: Text(
                     term,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: TextStyle(fontSize: 12, color: context.palette.ink),
                   ),
-                  backgroundColor: AppColors.surface,
+                  backgroundColor: context.palette.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.border),
+                    side: BorderSide(color: context.palette.rule),
                   ),
                   onPressed: () => _selectSearchTerm(term),
                   onDeleted: () async {
                     await HiveCacheService.instance.removeRecentSearch(term);
                     _loadRecentSearches();
                   },
-                  deleteIcon: const Icon(
+                  deleteIcon: Icon(
                     Icons.close_rounded,
                     size: 14,
-                    color: AppColors.textHint,
+                    color: context.palette.muted,
                   ),
                 );
               }).toList(),
@@ -885,12 +885,12 @@ class _SearchScreenState extends State<SearchScreen> {
           ],
 
           // 2. Trending / Suggested Searches
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.trending_up_rounded,
                 size: 18,
-                color: AppColors.primary,
+                color: context.palette.accent,
               ),
               SizedBox(width: 6),
               Text(
@@ -898,7 +898,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: context.palette.ink,
                 ),
               ),
             ],
@@ -909,22 +909,19 @@ class _SearchScreenState extends State<SearchScreen> {
             runSpacing: 8,
             children: _trendingSearches.map((keyword) {
               return ActionChip(
-                avatar: const Icon(
+                avatar: Icon(
                   Icons.search_rounded,
                   size: 14,
-                  color: AppColors.textSecondary,
+                  color: context.palette.muted,
                 ),
                 label: Text(
                   keyword,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textPrimary,
-                  ),
+                  style: TextStyle(fontSize: 12, color: context.palette.ink),
                 ),
-                backgroundColor: AppColors.surface,
+                backgroundColor: context.palette.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: context.palette.rule),
                 ),
                 onPressed: () => _selectSearchTerm(keyword),
               );
@@ -933,12 +930,12 @@ class _SearchScreenState extends State<SearchScreen> {
           const SizedBox(height: 24),
 
           // 3. Popular Locations
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.location_city_rounded,
                 size: 18,
-                color: AppColors.secondary,
+                color: context.palette.success.ink,
               ),
               SizedBox(width: 6),
               Text(
@@ -946,7 +943,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: context.palette.ink,
                 ),
               ),
             ],
@@ -969,16 +966,16 @@ class _SearchScreenState extends State<SearchScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFF6FF),
+              color: context.palette.info.soft,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFBFDBFE)),
+              border: Border.all(color: context.palette.info.line),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.lightbulb_outline_rounded,
-                  color: Color(0xFF2563EB),
+                  color: context.palette.accent,
                   size: 20,
                 ),
                 SizedBox(width: 10),
@@ -987,7 +984,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     'Mẹo tìm việc: Kết hợp từ khóa công việc với trường địa điểm phía trên hoặc áp dụng bộ lọc mức lương để tìm kiếm cơ hội nhanh nhất.',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Color(0xFF1E40AF),
+                      color: context.palette.accent,
                       height: 1.4,
                     ),
                   ),
@@ -1002,16 +999,16 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Widget _buildLocationActionChip(String label, String locationValue) {
     return ActionChip(
-      avatar: const Icon(
+      avatar: Icon(
         Icons.location_on_outlined,
         size: 14,
-        color: AppColors.error,
+        color: context.palette.danger.ink,
       ),
       label: Text(label, style: const TextStyle(fontSize: 12)),
-      backgroundColor: AppColors.surface,
+      backgroundColor: context.palette.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.border),
+        side: BorderSide(color: context.palette.rule),
       ),
       onPressed: () {
         setState(() => _selectedLocation = locationValue);
@@ -1033,13 +1030,13 @@ class _SearchScreenState extends State<SearchScreen> {
                 width: 72,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: AppColors.textHint.withValues(alpha: 0.1),
+                  color: context.palette.muted.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.search_off_rounded,
                   size: 36,
-                  color: AppColors.textHint,
+                  color: context.palette.muted,
                 ),
               ),
               const SizedBox(height: 16),
@@ -1047,15 +1044,15 @@ class _SearchScreenState extends State<SearchScreen> {
                 'Không tìm thấy việc làm phù hợp',
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+                  color: context.palette.ink,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 'Không có kết quả nào cho "${_searchController.text.trim()}"${_selectedLocation.isNotEmpty ? ' tại $_selectedLocation' : ''}. Thử tìm kiếm với từ khóa khác hoặc điều chỉnh bộ lọc.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: context.palette.muted,
                   fontSize: 13,
                   height: 1.4,
                 ),
@@ -1078,29 +1075,29 @@ class _SearchScreenState extends State<SearchScreen> {
         // Result Summary Header
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          color: Colors.white,
+          color: context.palette.surface,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
                   'Tìm thấy $_totalResults kết quả${_selectedLocation.isNotEmpty ? ' tại $_selectedLocation' : ''}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
+                    color: context.palette.muted,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
               InkWell(
                 onTap: _openFilter,
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(
                       Icons.filter_list_rounded,
                       size: 16,
-                      color: AppColors.primary,
+                      color: context.palette.accent,
                     ),
                     SizedBox(width: 4),
                     Text(
@@ -1108,7 +1105,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+                        color: context.palette.accent,
                       ),
                     ),
                   ],
@@ -1117,7 +1114,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ],
           ),
         ),
-        const Divider(height: 1, color: AppColors.border),
+        Divider(height: 1, color: context.palette.rule),
 
         // List of Results
         Expanded(
@@ -1169,15 +1166,15 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.error_outline_rounded,
-              color: AppColors.error,
+              color: context.palette.danger.ink,
               size: 48,
             ),
             const SizedBox(height: 12),
             Text(
               _errorMessage ?? 'Đã có lỗi xảy ra',
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: TextStyle(color: context.palette.muted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

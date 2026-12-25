@@ -6,6 +6,8 @@ import '../../../core/error/error_mapper.dart';
 import '../../../core/error/failures.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/vialo_brand.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
 import 'widgets/auth_layout.dart';
@@ -195,32 +197,30 @@ class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
 
   @override
   Widget build(BuildContext context) => AuthLayout(
+    bottom: ElevatedButton(
+      key: const Key('company_signup_submit'),
+      onPressed: _isLoading ? null : _submit,
+      child: _isLoading
+          ? const ButtonSpinner()
+          : const Text(CompanySignUpStrings.submit),
+    ),
     child: AutofillGroup(
       child: Form(
         key: _formKey,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Align(alignment: Alignment.centerLeft, child: AuthBrand()),
-            const SizedBox(height: 23),
-            const Text(
-              CompanySignUpStrings.title,
-              style: TextStyle(
-                fontSize: 25,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF141A24),
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
+            const VialoLogo(height: 32),
+            const SizedBox(height: 16),
+            Text(CompanySignUpStrings.title, style: context.text.headlineSmall),
+            const SizedBox(height: 4),
+            Text(
               CompanySignUpStrings.subtitle,
-              style: TextStyle(
-                fontSize: 13,
-                color: Color(0xFF666B7A),
-                height: 1.5,
+              style: context.text.bodyMedium?.copyWith(
+                color: context.palette.muted,
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             AuthField(
               label: CompanySignUpStrings.companyNameLabel,
               child: TextFormField(
@@ -349,28 +349,6 @@ class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
                 onRetry: _isLoading ? null : _submit,
               ),
             ],
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                key: const Key('company_signup_submit'),
-                style: ElevatedButton.styleFrom(shape: const StadiumBorder()),
-                onPressed: _isLoading ? null : _submit,
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.5,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Colors.white,
-                          ),
-                        ),
-                      )
-                    : const Text(CompanySignUpStrings.submit),
-              ),
-            ),
             const SizedBox(height: 16),
             Center(
               child: TextButton(
@@ -398,13 +376,13 @@ class _ErrorNotice extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(12),
     decoration: BoxDecoration(
-      color: AppColors.error.withValues(alpha: 0.08),
-      borderRadius: BorderRadius.circular(10),
+      color: context.palette.danger.ink.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(AppRadius.control),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(message, style: const TextStyle(color: AppColors.error)),
+        Text(message, style: TextStyle(color: context.palette.danger.ink)),
         const SizedBox(height: 8),
         OutlinedButton(
           key: const Key('company_signup_retry'),

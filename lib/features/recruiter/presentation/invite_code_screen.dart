@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../core/constants/company_self_serve_strings.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
 import '../data/repositories/api_invite_code_repository.dart';
 
 /// Company creator issues single-use recruiter invite codes bound to one email
@@ -80,9 +81,7 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
   Future<void> _copy(String code) async {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text(InviteCodeStrings.copied)));
+    showAppSnack(context, InviteCodeStrings.copied);
   }
 
   static String _formatDate(DateTime d) {
@@ -97,27 +96,21 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
     final issued = _issued;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          InviteCodeStrings.title,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text(InviteCodeStrings.title)),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const Text(
-              InviteCodeStrings.description,
-              style: TextStyle(color: AppColors.textPrimary),
-            ),
+            Text(InviteCodeStrings.description, style: context.text.bodyMedium),
             const SizedBox(height: 16),
-            if (!hasCompany) const _Notice(text: InviteCodeStrings.noCompany),
-            if (_error != null) _Notice(text: _error!),
+            if (!hasCompany) ...[
+              const ErrorNote(InviteCodeStrings.noCompany),
+              const SizedBox(height: AppSpace.md),
+            ],
+            if (_error != null) ...[
+              ErrorNote(_error!),
+              const SizedBox(height: AppSpace.md),
+            ],
             Form(
               key: _formKey,
               child: TextFormField(
@@ -131,7 +124,6 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
                 decoration: const InputDecoration(
                   labelText: InviteCodeStrings.emailLabel,
                   hintText: InviteCodeStrings.emailHint,
-                  border: OutlineInputBorder(),
                 ),
               ),
             ),
@@ -140,11 +132,7 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
               key: const Key('invite_code_submit'),
               onPressed: (!hasCompany || _loading) ? null : _create,
               child: _loading
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
+                  ? const ButtonSpinner()
                   : const Text(InviteCodeStrings.submit),
             ),
             if (issued != null) ...[
@@ -154,10 +142,7 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
                 style: TextStyle(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 4),
-              Text(
-                issued.email,
-                style: const TextStyle(color: AppColors.textPrimary),
-              ),
+              Text(issued.email, style: TextStyle(color: context.palette.ink)),
               const SizedBox(height: 8),
               SelectableText(
                 issued.code,
@@ -172,7 +157,7 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
               Text(
                 '${InviteCodeStrings.expiresPrefix} '
                 '${_formatDate(issued.expiresAt)}',
-                style: const TextStyle(color: AppColors.textPrimary),
+                style: TextStyle(color: context.palette.ink),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -181,32 +166,11 @@ class _InviteCodeScreenState extends State<InviteCodeScreen> {
                 label: const Text(InviteCodeStrings.copy),
               ),
               const SizedBox(height: 12),
-              const _Notice(text: InviteCodeStrings.showOnce, info: true),
+              Text(InviteCodeStrings.showOnce, style: context.text.bodySmall),
             ],
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Notice extends StatelessWidget {
-  final String text;
-  final bool info;
-
-  const _Notice({required this.text, this.info = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final color = info ? AppColors.primary : AppColors.error;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(text, style: TextStyle(color: color)),
     );
   }
 }

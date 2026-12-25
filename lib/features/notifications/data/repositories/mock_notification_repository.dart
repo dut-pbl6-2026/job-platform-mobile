@@ -92,7 +92,7 @@ class MockNotificationRepository implements INotificationRepository {
     ),
     AppNotification(
       id: 'notif-004',
-      title: 'Chào mừng bạn đến với Job Platform',
+      title: 'Chào mừng bạn đến với Vialo',
       body:
           'Hoàn thiện hồ sơ cá nhân và kỹ năng để tăng cơ hội tiếp cận nhà tuyển dụng hàng đầu.',
       type: NotificationType.system,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format_utils.dart';
+import '../../../../core/widgets/app_parts.dart';
 import '../../../../core/widgets/pressable_card.dart';
 import '../../domain/models/recommended_job_model.dart';
 
@@ -60,287 +61,97 @@ class RecommendedJobCard extends StatelessWidget {
       case 'popular':
         return 'Đang được quan tâm';
       default:
-        return 'Đề xuất AI';
+        return 'Gợi ý cho bạn';
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final job = recommendation.job;
-    final reasonTag = _getReasonTag(recommendation.matchType);
-    final reasonIcon = _getReasonIcon(recommendation.matchType);
-
+    final p = context.palette;
+    final text = context.text;
     final salaryText = FormatUtils.formatSalaryRange(
       min: job.salaryMin,
       max: job.salaryMax,
       isNegotiable: job.isSalaryNegotiable,
+      currency: job.salaryCurrency,
     );
 
     return PressableCard(
       onTap: onTap,
-      child: Container(
-        width: 300,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border, width: 1.0),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              offset: const Offset(0, 3),
-              blurRadius: 8,
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Top Row: recommendation strategy pill
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  // Reason Pill
-                  Flexible(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+      child: SizedBox(
+        width: 288,
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StatusPill(
+                  _getReasonTag(recommendation.matchType),
+                  tone: AppTone.info,
+                  icon: _getReasonIcon(recommendation.matchType),
+                ),
+                const SizedBox(height: AppSpace.md),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CompanyMark(
+                      name: job.companyName,
+                      logoUrl: job.companyLogo,
+                      size: 40,
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(reasonIcon, size: 12, color: AppColors.primary),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            child: Text(
-                              reasonTag,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.primary,
-                              ),
-                            ),
+                          Text(
+                            job.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: text.titleSmall,
+                          ),
+                          const SizedBox(height: 2),
+                          CompanyName(
+                            name: job.companyName,
+                            verified: job.isCompanyVerified,
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-
-              // Company Info
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Company Logo / Avatar
-                  _buildCompanyAvatar(job.companyName, job.companyLogo),
-                  const SizedBox(width: 10),
-                  // Company Name & Location
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                job.companyName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 3),
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 13,
-                              color: AppColors.primary,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.location_on_outlined,
-                              size: 12,
-                              color: AppColors.textHint,
-                            ),
-                            const SizedBox(width: 2),
-                            Flexible(
-                              child: Text(
-                                job.location,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: AppColors.textHint,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Job Title
-              Text(
-                job.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textPrimary,
-                  height: 1.25,
+                  ],
                 ),
-              ),
-              const SizedBox(height: 6),
-
-              // Salary & Job Type
-              Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 6,
-                runSpacing: 4,
-                children: [
-                  Text(
-                    salaryText,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  Container(
-                    width: 3,
-                    height: 3,
-                    decoration: const BoxDecoration(
-                      color: AppColors.textHint,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  Text(
-                    job.jobType.displayName,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textSecondary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-
-              // Recommendation Narrative Rationale Callout
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
+                const SizedBox(height: AppSpace.md),
+                Text(
+                  salaryText,
+                  style: text.titleSmall?.copyWith(color: p.accent),
                 ),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: AppColors.border.withValues(alpha: 0.5),
-                  ),
-                ),
-
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: AppSpace.xs),
+                Wrap(
+                  spacing: AppSpace.md,
+                  runSpacing: AppSpace.xs,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 1),
-                      child: Icon(
-                        Icons.lightbulb_outline_rounded,
-                        size: 13,
-                        color: Color(0xFFD97706),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        recommendation.reason,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          color: AppColors.textSecondary,
-                          height: 1.3,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
+                    if (job.location.isNotEmpty)
+                      MetaText(Icons.location_on_outlined, job.location),
+                    MetaText(
+                      Icons.work_outline_rounded,
+                      job.jobType.displayName,
                     ),
                   ],
                 ),
-              ),
-            ],
+                if (recommendation.reason.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.md),
+                  Text(
+                    recommendation.reason,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall,
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCompanyAvatar(String companyName, String? logoUrl) {
-    final trimmed = companyName.trim();
-    final initials = trimmed.isNotEmpty
-        ? trimmed.substring(0, 1).toUpperCase()
-        : 'C';
-
-    if (logoUrl != null && logoUrl.trim().isNotEmpty) {
-      return Container(
-        width: 36,
-        height: 36,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppColors.border),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Image.network(
-          logoUrl,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) =>
-              _buildAvatarFallback(initials),
-        ),
-      );
-    }
-    return _buildAvatarFallback(initials);
-  }
-
-  Widget _buildAvatarFallback(String initials) {
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        color: AppColors.primaryLight,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: AppColors.border),
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        initials,
-        style: const TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: AppColors.primary,
         ),
       ),
     );

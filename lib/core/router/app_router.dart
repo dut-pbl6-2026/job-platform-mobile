@@ -16,18 +16,29 @@ import '../../features/auth/register_screen.dart';
 import '../../features/company/presentation/company_profile_screen.dart';
 import '../../features/company/presentation/join_request_status_screen.dart';
 import '../../features/company/presentation/join_requests_screen.dart';
+import '../../features/cv/presentation/cv_screen.dart';
+import '../../features/email/presentation/email_inbox_screen.dart';
+import '../../features/interviews/presentation/interviews_screen.dart';
+import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/saved_jobs/presentation/saved_jobs_screen.dart';
+import '../../features/settings/presentation/settings_screen.dart';
 import '../../features/home/home_screen.dart';
 import '../../features/home/main_navigation_screen.dart';
 import '../../features/jobs/presentation/job_detail_screen.dart';
 import '../../features/jobs/presentation/job_list_screen.dart';
 import '../../features/jobs/presentation/search_screen.dart';
 import '../../features/profile/presentation/profile_detail_screen.dart';
+import '../../features/collaboration/presentation/hiring_team_screen.dart';
+import '../../features/collaboration/presentation/job_activity_screen.dart';
 import '../../features/recruiter/domain/models/recruiter_models.dart';
 import '../../features/recruiter/presentation/candidate_applications_screen.dart';
 import '../../features/recruiter/presentation/invite_code_screen.dart';
 import '../../features/recruiter/presentation/post_job_screen.dart';
 import '../../features/recruiter/presentation/recruiter_dashboard_screen.dart';
 import '../../features/recruiter/presentation/recruiter_jobs_screen.dart';
+import '../../features/recruiter/presentation/recruiter_tasks_screen.dart';
+import '../../features/recruiter/presentation/hiring_stages_screen.dart';
+import '../../features/recruiter/presentation/email_templates_screen.dart';
 import '../../features/splash/splash_screen.dart';
 
 /// Route names constants
@@ -44,6 +55,7 @@ class AppRoutes {
   static const String jobDetail = '/jobs/:id';
   static const String applyJob = '/jobs/:id/apply';
   static const String applications = '/applications';
+  static const String savedJobs = '/saved-jobs';
   static const String applicationDetail = '/applications/:id';
   static const String profile = '/profile';
   static const String forgotPassword = '/forgot-password';
@@ -55,6 +67,13 @@ class AppRoutes {
   static const String recruiterInviteCodes = '/recruiter/invite-codes';
   static const String recruiterJoinRequests = '/recruiter/join-requests';
   static const String recruiterCandidates = '/recruiter/candidates';
+  static const String recruiterTasks = '/recruiter/tasks';
+  static const String inbox = '/inbox';
+  static const String interviews = '/interviews';
+  static const String notifications = '/notifications';
+  static const String cv = '/cv';
+  static const String settings = '/settings';
+  static const String recruiterEmailTemplates = '/recruiter/email-templates';
   static const String companyProfile = '/recruiter/company';
 
   /// Requester-side status of the signed-in account's join request.
@@ -130,7 +149,9 @@ class AppRouter {
 
       final isApplyRoute = currentPath.endsWith('/apply');
       final isRecruiterRoute = currentPath.startsWith('/recruiter');
-      final isApplicationRoute = currentPath.startsWith('/applications');
+      final isApplicationRoute =
+          currentPath.startsWith('/applications') ||
+          currentPath == AppRoutes.savedJobs;
 
       // /jobs and /jobs/:id are public browsing routes, but /jobs/:id/apply requires authentication and candidate role!
       final isPublicRoute =
@@ -260,9 +281,70 @@ class AppRouter {
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.recruiterEmailTemplates,
+        name: 'recruiter-email-templates',
+        builder: (context, state) => const EmailTemplatesScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.recruiterTasks,
+        name: 'recruiter-tasks',
+        builder: (context, state) => const RecruiterTasksScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.inbox,
+        name: 'inbox',
+        builder: (context, state) => const EmailInboxScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.interviews,
+        name: 'interviews',
+        builder: (context, state) => const InterviewsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.notifications,
+        name: 'notifications',
+        builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.cv,
+        name: 'cv',
+        builder: (context, state) => const CvScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.settings,
+        name: 'settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
         path: AppRoutes.recruiterJobs,
         name: 'recruiter-jobs',
         builder: (context, state) => const RecruiterJobsScreen(),
+      ),
+      GoRoute(
+        path: '/recruiter/jobs/:jobId/team',
+        name: 'recruiter-hiring-team',
+        builder: (context, state) =>
+            HiringTeamScreen(jobId: state.pathParameters['jobId']!),
+      ),
+      GoRoute(
+        path: '/recruiter/jobs/:jobId/activity',
+        name: 'recruiter-job-activity',
+        builder: (context, state) =>
+            JobActivityScreen(jobId: state.pathParameters['jobId']!),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/recruiter/jobs/:jobId/stages',
+        name: 'recruiter-hiring-stages',
+        builder: (context, state) =>
+            HiringStagesScreen(jobId: state.pathParameters['jobId'] ?? ''),
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
@@ -292,6 +374,12 @@ class AppRouter {
         path: AppRoutes.companyProfile,
         name: 'company-profile',
         builder: (context, state) => const CompanyProfileScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: AppRoutes.savedJobs,
+        name: 'saved-jobs',
+        builder: (context, state) => const SavedJobsScreen(),
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,

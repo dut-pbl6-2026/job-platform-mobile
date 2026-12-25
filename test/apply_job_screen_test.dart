@@ -81,7 +81,7 @@ void main() {
   );
 
   testWidgets(
-    'ApplyJobScreen picks CV, adds cover letter suggestion, and submits successfully',
+    'ApplyJobScreen picks CV, writes a cover letter, and submits successfully',
     (tester) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
@@ -109,10 +109,10 @@ void main() {
       // Verify selected CV file is displayed
       expect(find.text('Nguyen_Van_A_CV_Flutter_2026.pdf'), findsOneWidget);
 
-      // Tap suggestion chip to append to cover letter
-      final suggestionFinder = find.text('Tôi có 4+ năm kinh nghiệm Flutter');
-      await tester.ensureVisible(suggestionFinder);
-      await tester.tap(suggestionFinder);
+      await tester.enterText(
+        find.byType(TextField),
+        'Tôi quan tâm vị trí này.',
+      );
       await tester.pumpAndSettle();
 
       // Tap submit button

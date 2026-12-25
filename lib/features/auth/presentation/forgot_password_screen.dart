@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/error_mapper.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
 
@@ -52,9 +53,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Nếu email tồn tại, liên kết đặt lại đã được gửi'),
-          backgroundColor: AppColors.success,
+          backgroundColor: context.palette.success.ink,
         ),
       );
       context.pop();
@@ -65,7 +66,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: context.palette.danger.ink,
+          ),
         );
       }
     } finally {
@@ -79,12 +83,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Quên mật khẩu')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpace.lg),
         child: Form(
           key: _formKey,
           child: Column(
             children: [
+              Text(
+                'Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.',
+                style: context.text.bodyMedium,
+              ),
+              const SizedBox(height: AppSpace.lg),
               TextFormField(
                 controller: _email,
                 validator: _validate,
@@ -96,11 +105,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
-                height: 52,
                 child: ElevatedButton(
                   onPressed: _loading ? null : _submit,
                   child: _loading
-                      ? const CircularProgressIndicator(color: Colors.white)
+                      ? const ButtonSpinner()
                       : const Text('Gửi liên kết'),
                 ),
               ),

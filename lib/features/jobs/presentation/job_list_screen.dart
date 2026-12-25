@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/services/hive_cache_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/state_view.dart';
 import '../data/repositories/api_job_repository.dart';
 import '../domain/models/job_filter_params.dart';
 import '../domain/models/job_model.dart';
@@ -211,202 +212,89 @@ class _JobListScreenState extends State<JobListScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Tìm việc làm'),
-        centerTitle: true,
-        elevation: 0,
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top Section: Search Bar + Quick Category Chips
-            Container(
-              color: AppColors.surface,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: Column(
-                children: [
-                  JobSearchBar(
-                    initialValue: _filterParams.keyword ?? '',
-                    onChanged: _handleSearch,
-                    onSubmitted: (query) {
-                      if (query.trim().isNotEmpty) {
-                        HiveCacheService.instance
-                            .saveRecentSearch(query.trim())
-                            .then((_) => _loadRecentSearches());
-                      }
-                    },
-                    onFilterTap: _handleOpenFilter,
-                    activeFilterCount: _filterParams.activeFilterCount,
-                  ),
-                  const SizedBox(height: 12),
-                  // Quick category pill list
-                  _buildQuickCategoryChips(),
-                  if (_recentSearches.isNotEmpty &&
-                      (_filterParams.keyword == null ||
-                          _filterParams.keyword!.isEmpty)) ...[
-                    const SizedBox(height: 10),
-                    _buildRecentSearchesSection(),
-                  ],
-                ],
-              ),
-            ),
-
-            const Divider(height: 1, color: AppColors.divider),
-
-            // Main Content Area
-            Expanded(child: _buildBody()),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickCategoryChips() {
-    final chips = [
-      'Tất cả',
-      'IT / Phần mềm',
-      'Từ xa (Remote)',
-      'Lương cao (30M+)',
-    ];
-
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: chips.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final chip = chips[index];
-          final isSelected = _selectedQuickChip == chip;
-
-          return Semantics(
-            button: true,
-            selected: isSelected,
-            child: GestureDetector(
-              onTap: () => _handleQuickChipTap(chip),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeInOut,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.primary
-                      : AppColors.surfaceVariant,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected ? AppColors.primary : AppColors.border,
-                    width: 1,
-                  ),
-                ),
-                child: Center(
-                  child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeInOut,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w400,
-                      color: isSelected ? Colors.white : AppColors.textPrimary,
-                    ),
-                    child: Text(chip),
-                  ),
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildRecentSearchesSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Tìm việc làm')),
+    body: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Row(
-              children: [
-                Icon(
-                  Icons.history_rounded,
-                  size: 14,
-                  color: AppColors.textSecondary,
-                ),
-                SizedBox(width: 4),
-                Text(
-                  'Tìm kiếm gần đây',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            InkWell(
-              onTap: () async {
-                await HiveCacheService.instance.clearRecentSearches();
-                _loadRecentSearches();
-              },
-              child: const Text(
-                'Xóa lịch sử',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textHint,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 30,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _recentSearches.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 6),
-            itemBuilder: (context, index) {
-              final query = _recentSearches[index];
-              return InputChip(
-                label: Text(query),
-                labelStyle: const TextStyle(
-                  fontSize: 11,
-                  color: AppColors.textPrimary,
-                ),
-                visualDensity: VisualDensity.compact,
-                backgroundColor: AppColors.surfaceVariant.withValues(
-                  alpha: 0.7,
-                ),
-                side: BorderSide(
-                  color: AppColors.border.withValues(alpha: 0.6),
-                  width: 0.8,
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                onPressed: () {
-                  _handleSearch(query);
-                },
-                onDeleted: () async {
-                  await HiveCacheService.instance.removeRecentSearch(query);
-                  _loadRecentSearches();
-                },
-                deleteIconColor: AppColors.textHint,
-                deleteIcon: const Icon(Icons.close_rounded, size: 13),
-              );
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          child: JobSearchBar(
+            initialValue: _filterParams.keyword ?? '',
+            onChanged: _handleSearch,
+            onSubmitted: (query) {
+              if (query.trim().isNotEmpty) {
+                HiveCacheService.instance
+                    .saveRecentSearch(query.trim())
+                    .then((_) => _loadRecentSearches());
+              }
             },
+            onFilterTap: _handleOpenFilter,
+            activeFilterCount: _filterParams.activeFilterCount,
           ),
         ),
+        _buildQuickCategoryChips(),
+        if (_recentSearches.isNotEmpty &&
+            (_filterParams.keyword == null || _filterParams.keyword!.isEmpty))
+          _buildRecentSearches(),
+        const Divider(height: 1),
+        Expanded(child: _buildBody()),
       ],
-    );
-  }
+    ),
+  );
+
+  Widget _buildQuickCategoryChips() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+    child: Row(
+      children: [
+        for (final chip in const [
+          'Tất cả',
+          'IT / Phần mềm',
+          'Từ xa (Remote)',
+          'Lương cao (30M+)',
+        ])
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.sm),
+            child: ChoiceChip(
+              label: Text(chip),
+              selected: _selectedQuickChip == chip,
+              onSelected: (_) => _handleQuickChipTap(chip),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _buildRecentSearches() => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+    child: Row(
+      children: [
+        for (final query in _recentSearches)
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpace.sm),
+            child: InputChip(
+              avatar: const Icon(Icons.history_rounded, size: 16),
+              label: Text(query),
+              onPressed: () => _handleSearch(query),
+              deleteButtonTooltipMessage: 'Xóa khỏi lịch sử',
+              onDeleted: () async {
+                await HiveCacheService.instance.removeRecentSearch(query);
+                _loadRecentSearches();
+              },
+            ),
+          ),
+        TextButton(
+          onPressed: () async {
+            await HiveCacheService.instance.clearRecentSearches();
+            _loadRecentSearches();
+          },
+          child: const Text('Xóa lịch sử'),
+        ),
+      ],
+    ),
+  );
 
   Widget _buildBody() {
     // 1. Loading state
@@ -427,15 +315,10 @@ class _JobListScreenState extends State<JobListScreen> {
     // 4. Success / Loaded State with Pull to Refresh & Infinite Scroll
     return RefreshIndicator(
       onRefresh: _handleRefresh,
-      color: AppColors.primary,
+      color: context.palette.accent,
       child: ListView.separated(
         controller: _scrollController,
-        padding: const EdgeInsets.only(
-          left: 16,
-          right: 16,
-          top: 12,
-          bottom: 96,
-        ),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         itemCount: _jobs.length + (_hasNextPage ? 2 : 1),
         separatorBuilder: (context, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
@@ -448,29 +331,16 @@ class _JobListScreenState extends State<JobListScreen> {
                 children: [
                   Text(
                     'Tìm thấy $_totalJobs cơ hội việc làm',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                      color: context.palette.muted,
                     ),
                   ),
                   if (_filterParams.hasActiveFilters)
-                    InkWell(
-                      onTap: () {
-                        setState(() {
-                          _filterParams = _filterParams.clearAllFilters();
-                          _selectedQuickChip = 'Tất cả';
-                        });
-                        _fetchJobs(isResetPage: true);
-                      },
-                      child: const Text(
-                        'Xóa bộ lọc',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                    TextButton(
+                      onPressed: _clearFilters,
+                      child: const Text('Xóa bộ lọc'),
                     ),
                 ],
               ),
@@ -506,109 +376,27 @@ class _JobListScreenState extends State<JobListScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.only(
-          left: 32,
-          right: 32,
-          top: 32,
-          bottom: 96,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 90,
-              height: 90,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.search_off_rounded,
-                size: 48,
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              'Không tìm thấy việc làm phù hợp',
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Hãy thử thay đổi từ khóa tìm kiếm hoặc điều chỉnh lại các tiêu chí trong bộ lọc.',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Đặt lại tất cả bộ lọc'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(200, 46),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () {
-                setState(() {
-                  _filterParams = _filterParams.clearAllFilters();
-                  _selectedQuickChip = 'Tất cả';
-                });
-                _fetchJobs(isResetPage: true);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+  void _clearFilters() {
+    setState(() {
+      _filterParams = _filterParams.clearAllFilters();
+      _selectedQuickChip = 'Tất cả';
+    });
+    _fetchJobs(isResetPage: true);
   }
 
-  Widget _buildErrorState() {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.wifi_off_rounded,
-              size: 54,
-              color: AppColors.error,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              _errorMessage ?? 'Đã xảy ra lỗi kết nối',
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-                color: AppColors.textPrimary,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(140, 44),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              onPressed: () => _fetchJobs(isResetPage: true),
-              child: const Text('Thử lại'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildEmptyState() => StateView(
+    icon: Icons.search_off_rounded,
+    title: 'Không tìm thấy việc làm phù hợp',
+    message: 'Hãy thử từ khóa khác hoặc nới lỏng bộ lọc.',
+    action: OutlinedButton.icon(
+      icon: const Icon(Icons.refresh_rounded, size: 18),
+      label: const Text('Đặt lại tất cả bộ lọc'),
+      onPressed: _clearFilters,
+    ),
+  );
+
+  Widget _buildErrorState() => StateView.error(
+    title: _errorMessage ?? 'Đã xảy ra lỗi kết nối',
+    onRetry: () => _fetchJobs(isResetPage: true),
+  );
 }

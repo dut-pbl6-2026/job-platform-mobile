@@ -135,7 +135,7 @@ class JobModel {
     this.salaryMax,
     this.salaryCurrency = 'VND',
     this.isSalaryNegotiable = false,
-    this.isCompanyVerified = true,
+    this.isCompanyVerified = false,
     required this.category,
     this.jobType = JobType.fullTime,
     this.experienceLevel = ExperienceLevel.junior,
@@ -191,7 +191,7 @@ class JobModel {
           _readString(json, 'currency') ??
           'VND',
       isSalaryNegotiable: json['isSalaryNegotiable'] as bool? ?? false,
-      isCompanyVerified: explicitVerified ?? true,
+      isCompanyVerified: explicitVerified ?? false,
       category:
           _readString(json, 'categoryName') ??
           _readNestedName(json, 'category') ??

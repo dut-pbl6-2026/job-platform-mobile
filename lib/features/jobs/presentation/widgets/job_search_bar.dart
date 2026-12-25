@@ -79,9 +79,9 @@ class _JobSearchBarState extends State<JobSearchBar> {
           child: Container(
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: context.palette.surface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: context.palette.rule),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.03),
@@ -99,27 +99,24 @@ class _JobSearchBarState extends State<JobSearchBar> {
                 widget.onChanged(val);
               },
               textInputAction: TextInputAction.search,
-              style: const TextStyle(
-                fontSize: 14,
-                color: AppColors.textPrimary,
-              ),
+              style: TextStyle(fontSize: 14, color: context.palette.ink),
               decoration: InputDecoration(
                 hintText: widget.hintText,
-                hintStyle: const TextStyle(
+                hintStyle: TextStyle(
                   fontSize: 13,
-                  color: AppColors.textHint,
+                  color: context.palette.muted,
                 ),
-                prefixIcon: const Icon(
+                prefixIcon: Icon(
                   Icons.search_rounded,
-                  color: AppColors.textSecondary,
+                  color: context.palette.muted,
                   size: 20,
                 ),
                 suffixIcon: hasText
                     ? IconButton(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.close_rounded,
                           size: 18,
-                          color: AppColors.textHint,
+                          color: context.palette.muted,
                         ),
                         onPressed: _clearSearch,
                       )
@@ -150,18 +147,18 @@ class _JobSearchBarState extends State<JobSearchBar> {
                 height: 48,
                 decoration: BoxDecoration(
                   color: widget.activeFilterCount > 0
-                      ? AppColors.primary
-                      : AppColors.surface,
+                      ? context.palette.accent
+                      : context.palette.surface,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: widget.activeFilterCount > 0
-                        ? AppColors.primary
-                        : AppColors.border,
+                        ? context.palette.accent
+                        : context.palette.rule,
                   ),
                   boxShadow: [
                     BoxShadow(
                       color: widget.activeFilterCount > 0
-                          ? AppColors.primary.withValues(alpha: 0.25)
+                          ? context.palette.accent.withValues(alpha: 0.25)
                           : Colors.black.withValues(alpha: 0.03),
                       blurRadius: 6,
                       offset: const Offset(0, 2),
@@ -173,7 +170,7 @@ class _JobSearchBarState extends State<JobSearchBar> {
                   Icons.tune_rounded,
                   color: widget.activeFilterCount > 0
                       ? Colors.white
-                      : AppColors.textPrimary,
+                      : context.palette.ink,
                   size: 20,
                 ),
               ),
@@ -185,8 +182,8 @@ class _JobSearchBarState extends State<JobSearchBar> {
                 right: -4,
                 child: Container(
                   padding: const EdgeInsets.all(5),
-                  decoration: const BoxDecoration(
-                    color: AppColors.error,
+                  decoration: BoxDecoration(
+                    color: context.palette.danger.ink,
                     shape: BoxShape.circle,
                   ),
                   constraints: const BoxConstraints(

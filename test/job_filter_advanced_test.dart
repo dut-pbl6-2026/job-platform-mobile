@@ -44,11 +44,11 @@ void main() {
         expect(find.byIcon(Icons.close_rounded), findsOneWidget);
 
         // Title & Tune icon
-        expect(find.text('Bộ lọc nâng cao'), findsOneWidget);
+        expect(find.text('Bộ lọc'), findsOneWidget);
         expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
 
         // Reset button (no weird whitespace)
-        expect(find.text('Thiết lập lại'), findsOneWidget);
+        expect(find.text('Đặt lại'), findsOneWidget);
       },
     );
 

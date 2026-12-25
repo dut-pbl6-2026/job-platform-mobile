@@ -48,4 +48,15 @@ abstract class IProfileRepository {
 
   /// Remove education entry by id (PROFILE-01-04)
   Future<void> deleteEducation(String educationId);
+
+  /// Adds an item under `/api/profiles/{path}`. Throws `SaveFailure`.
+  Future<void> createItem(String path, Map<String, Object?> body);
+
+  /// Replaces an item: [body] carries every field.
+  Future<void> updateItem(String path, String id, Map<String, Object?> body);
+
+  Future<void> deleteItem(String path, String id);
+
+  /// [ids] lists every item of the section in its new order.
+  Future<void> reorderItems(String path, List<String> ids);
 }

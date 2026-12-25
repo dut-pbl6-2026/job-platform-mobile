@@ -182,6 +182,8 @@ void main() {
     var signedOut = false;
     await pumpHost(tester, onSignOut: () => signedOut = true);
 
+    await tester.ensureVisible(find.byKey(const Key('account_menu_sign_out')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account_menu_sign_out')));
     await tester.pumpAndSettle();
 

@@ -89,6 +89,11 @@ void main() {
       // Verify ApplicationDetailScreen rendered
       expect(find.text('Chi tiết ứng tuyển'), findsOneWidget);
       expect(find.text('Tiến độ xét duyệt'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Hồ sơ CV đã nộp'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Hồ sơ CV đã nộp'), findsOneWidget);
     },
   );

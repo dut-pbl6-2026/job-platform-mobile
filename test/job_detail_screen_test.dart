@@ -134,7 +134,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tin tổng hợp ngoài hệ thống'), findsOneWidget);
-      final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+      final button = tester.widget<ElevatedButton>(
+        find.bySubtype<ElevatedButton>(),
+      );
       expect(button.onPressed, isNull);
     },
   );

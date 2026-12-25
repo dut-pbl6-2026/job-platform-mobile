@@ -1,5 +1,5 @@
 name: job_platform_mobile
-description: "Vietnam Job Platform - Flutter mobile app for job seekers and recruiters"
+description: "Vialo - Flutter mobile app for job seekers and recruiters"
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -39,9 +39,17 @@ flutter:
     - assets/images/
     - assets/figma/
   fonts:
-    - family: Roboto
+    - family: BeVietnamPro
       fonts:
-        - asset: assets/fonts/Roboto-Variable.ttf
+        - asset: assets/fonts/BeVietnamPro-400.ttf
+        - asset: assets/fonts/BeVietnamPro-500.ttf
+          weight: 500
+        - asset: assets/fonts/BeVietnamPro-600.ttf
+          weight: 600
+        - asset: assets/fonts/BeVietnamPro-700.ttf
+          weight: 700
+        - asset: assets/fonts/BeVietnamPro-800.ttf
+          weight: 800
     - family: NotoSymbols
       fonts:
         - asset: assets/fonts/NotoSansSymbols2-Regular.ttf
@@ -49,9 +57,14 @@ flutter:
 # flutter_native_splash configuration
 flutter_native_splash:
   color: "#FFFFFF"
-  image: assets/images/logo.jpg
+  color_dark: "#0B1220"
+  image: assets/images/splash_mark.png
+  image_dark: assets/images/splash_mark.png
   android: true
   ios: true
+  web: false
   android_12:
     color: "#FFFFFF"
-    image: assets/images/logo.jpg
+    color_dark: "#0B1220"
+    image: assets/images/splash_android12.png
+    image_dark: assets/images/splash_android12.png

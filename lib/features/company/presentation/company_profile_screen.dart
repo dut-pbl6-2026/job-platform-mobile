@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/company_profile_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/state_view.dart';
 import '../data/repositories/api_company_profile_repository.dart';
 import '../domain/models/company_profile.dart';
 import '../domain/repositories/company_profile_repository.dart';
@@ -151,8 +153,8 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
         _isEditing = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: AppColors.success,
+        SnackBar(
+          backgroundColor: context.palette.success.ink,
           content: Text(CompanyProfileStrings.saved),
         ),
       );
@@ -180,15 +182,8 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
   Widget build(BuildContext context) {
     final company = _company;
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text(
-          CompanyProfileStrings.title,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
-        ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
+        title: const Text(CompanyProfileStrings.title),
         actions: [
           if (!_isLoading &&
               _errorMessage == null &&
@@ -203,52 +198,72 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
             ),
         ],
       ),
-      body: SafeArea(child: _buildBody(company)),
+      body: _buildBody(company),
+      bottomNavigationBar:
+          !_isLoading && _errorMessage == null && company != null
+          ? _buildActions(company)
+          : null,
+    );
+  }
+
+  Widget? _buildActions(CompanyProfile company) {
+    if (!company.isCompanyAdmin) return null;
+    if (!_isEditing) {
+      return BottomActionBar(
+        child: ElevatedButton.icon(
+          key: const Key('company_profile_edit'),
+          onPressed: _startEditing,
+          icon: const Icon(Icons.edit_outlined),
+          label: const Text(CompanyProfileStrings.edit),
+        ),
+      );
+    }
+    return KeyboardSafe(
+      child: BottomActionBar(
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('company_profile_cancel'),
+                onPressed: _isSaving ? null : _cancelEditing,
+                child: const Text(CompanyProfileStrings.cancel),
+              ),
+            ),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: ElevatedButton(
+                key: const Key('company_profile_save'),
+                onPressed: _isSaving ? null : _save,
+                child: _isSaving
+                    ? const ButtonSpinner()
+                    : const Text(CompanyProfileStrings.save),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildBody(CompanyProfile? company) {
     if (_isLoading) {
-      return const Center(
-        key: Key('company_profile_loading'),
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return const ListSkeleton(key: Key('company_profile_loading'), count: 3);
     }
 
     if (_errorMessage != null || company == null) {
-      return Center(
+      return KeyedSubtree(
         key: const Key('company_profile_error'),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.business_outlined,
-                size: 56,
-                color: AppColors.textHint,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                _errorMessage ?? CompanyProfileStrings.loadFailed,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                key: const Key('company_profile_retry'),
-                onPressed: _fetchCompany,
-                child: const Text(CompanyProfileStrings.retry),
-              ),
-            ],
-          ),
+        child: StateView.error(
+          title: _errorMessage ?? CompanyProfileStrings.loadFailed,
+          onRetry: _fetchCompany,
+          retryKey: const Key('company_profile_retry'),
         ),
       );
     }
 
     return RefreshIndicator(
       onRefresh: _fetchCompany,
-      color: AppColors.primary,
+      color: context.palette.accent,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -265,19 +280,8 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               _buildEditForm(company)
             else ...[
               _buildReadOnlyDetails(company),
-              if (company.isCompanyAdmin) ...[
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    key: const Key('company_profile_edit'),
-                    onPressed: _startEditing,
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text(CompanyProfileStrings.edit),
-                  ),
-                ),
-              ] else ...[
-                const SizedBox(height: 12),
+              if (!company.isCompanyAdmin) ...[
+                const SizedBox(height: AppSpace.md),
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
@@ -285,15 +289,6 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                     onPressed: null,
                     icon: const Icon(Icons.lock_outline_rounded),
                     label: const Text(CompanyProfileStrings.edit),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  CompanyProfileStrings.adminOnlyReason,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textSecondary,
                   ),
                 ),
               ],
@@ -333,10 +328,10 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               children: [
                 Text(
                   company.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.textPrimary,
+                    color: context.palette.ink,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -345,20 +340,20 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    _chip(
+                    StatusPill(
                       company.verified
                           ? CompanyProfileStrings.verified
                           : CompanyProfileStrings.notVerified,
-                      company.verified
-                          ? AppColors.success
-                          : AppColors.textSecondary,
+                      tone: company.verified
+                          ? AppTone.success
+                          : AppTone.neutral,
                     ),
                     if ((company.industry ?? '').isNotEmpty)
                       Text(
                         company.industry!,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppColors.textSecondary,
+                          color: context.palette.muted,
                         ),
                       ),
                   ],
@@ -372,21 +367,9 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
   }
 
   Widget _logoFallback() => Container(
-    color: AppColors.primaryLight,
+    color: context.palette.info.soft,
     alignment: Alignment.center,
-    child: const Icon(Icons.business_rounded, color: AppColors.primary),
-  );
-
-  Widget _chip(String label, Color color) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      label,
-      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
-    ),
+    child: Icon(Icons.business_rounded, color: context.palette.accent),
   );
 
   Widget _buildMemberNotice() => Container(
@@ -394,21 +377,27 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
     width: double.infinity,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: AppColors.warning.withValues(alpha: 0.08),
+      color: context.palette.warning.ink.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
+      border: Border.all(
+        color: context.palette.warning.ink.withValues(alpha: 0.3),
+      ),
     ),
-    child: const Row(
+    child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.lock_outline_rounded, color: AppColors.warning, size: 20),
+        Icon(
+          Icons.lock_outline_rounded,
+          color: context.palette.warning.ink,
+          size: 20,
+        ),
         SizedBox(width: 10),
         Expanded(
           child: Text(
             CompanyProfileStrings.adminOnlyReason,
             style: TextStyle(
               fontSize: 13,
-              color: AppColors.textPrimary,
+              color: context.palette.ink,
               height: 1.35,
             ),
           ),
@@ -473,10 +462,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 12, color: context.palette.muted),
           ),
           const SizedBox(height: 3),
           Text(
@@ -484,7 +470,7 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
             style: TextStyle(
               fontSize: 14,
               height: 1.4,
-              color: hasValue ? AppColors.textPrimary : AppColors.textHint,
+              color: hasValue ? context.palette.ink : context.palette.muted,
               fontWeight: hasValue ? FontWeight.w500 : FontWeight.w400,
             ),
           ),
@@ -505,15 +491,18 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppColors.error.withValues(alpha: 0.08),
+                color: context.palette.danger.ink.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: AppColors.error.withValues(alpha: 0.3),
+                  color: context.palette.danger.ink.withValues(alpha: 0.3),
                 ),
               ),
               child: Text(
                 _saveError!,
-                style: const TextStyle(fontSize: 13, color: AppColors.error),
+                style: TextStyle(
+                  fontSize: 13,
+                  color: context.palette.danger.ink,
+                ),
               ),
             ),
             const SizedBox(height: 16),
@@ -626,39 +615,11 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
           ),
           if (!company.verified) ...[
             const SizedBox(height: 12),
-            const Text(
+            Text(
               CompanyProfileStrings.notVerified,
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+              style: TextStyle(fontSize: 12, color: context.palette.muted),
             ),
           ],
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  key: const Key('company_profile_cancel'),
-                  onPressed: _isSaving ? null : _cancelEditing,
-                  child: const Text(CompanyProfileStrings.cancel),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ElevatedButton(
-                  key: const Key('company_profile_save'),
-                  onPressed: _isSaving ? null : _save,
-                  child: _isSaving
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(CompanyProfileStrings.save),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -668,10 +629,10 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
     padding: const EdgeInsets.only(left: 4, bottom: 8),
     child: Text(
       title,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 15,
         fontWeight: FontWeight.bold,
-        color: AppColors.textPrimary,
+        color: context.palette.ink,
       ),
     ),
   );
@@ -679,20 +640,23 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
   Widget _card({required List<Widget> children}) => Container(
     width: double.infinity,
     decoration: _cardDecoration(),
-    child: Column(children: children),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
   );
 
-  Widget _divider() => const Divider(
+  Widget _divider() => Divider(
     height: 1,
     thickness: 1,
-    color: AppColors.divider,
+    color: context.palette.rule,
     indent: 16,
     endIndent: 16,
   );
 
   BoxDecoration _cardDecoration() => BoxDecoration(
-    color: Colors.white,
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: AppColors.border),
+    color: context.palette.surface,
+    borderRadius: BorderRadius.circular(AppRadius.panel),
+    border: Border.all(color: context.palette.rule),
   );
 }

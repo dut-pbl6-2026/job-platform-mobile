@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/constants/company_self_serve_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/state_view.dart';
 import '../data/repositories/api_company_join_request_repository.dart';
 import '../domain/models/join_request.dart';
 import '../domain/repositories/company_join_request_repository.dart';
@@ -73,35 +75,17 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
     try {
       await _repository.escalate();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(JoinRequestStrings.escalated),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppSnack(context, JoinRequestStrings.escalated);
       await _load();
     } on JoinRequestException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppSnack(context, e.message);
       // The status may have changed on the server (for example it was decided
       // by support); reload so the screen matches the backend.
       await _load();
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(JoinRequestStrings.escalateFailed),
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      showAppSnack(context, JoinRequestStrings.escalateFailed);
       await _load();
     } finally {
       if (mounted) setState(() => _escalating = false);
@@ -109,58 +93,48 @@ class _JoinRequestStatusScreenState extends State<JoinRequestStatusScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text(JoinRequestStrings.myTitle),
+      actions: [
+        IconButton(
+          tooltip: JoinRequestStrings.refresh,
+          onPressed: _loading ? null : _load,
+          icon: const Icon(Icons.refresh_rounded),
+        ),
+      ],
+    ),
+    body: SafeArea(
+      child: RefreshIndicator(onRefresh: _load, child: _buildBody()),
+    ),
+  );
+
+  Widget _buildBody() {
     final request = _request;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text(
-          JoinRequestStrings.myTitle,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+    if (_loading) return const ListSkeleton(count: 1);
+    if (_error != null) {
+      return StateView.error(
+        title: _error!,
+        onRetry: _load,
+        retryKey: const Key('join_request_status_retry'),
+      );
+    }
+    if (request == null) {
+      return const StateView(
+        icon: Icons.apartment_rounded,
+        title: JoinRequestStrings.myEmpty,
+      );
+    }
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(AppSpace.lg),
+      children: [
+        _StatusCard(
+          request: request,
+          escalating: _escalating,
+          onEscalate: _escalate,
         ),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: JoinRequestStrings.refresh,
-            onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.only(top: 32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_error != null)
-                _Notice(
-                  text: _error!,
-                  action: OutlinedButton(
-                    key: const Key('join_request_status_retry'),
-                    onPressed: _load,
-                    child: const Text(JoinRequestStrings.retry),
-                  ),
-                )
-              else if (request == null)
-                const _Notice(text: JoinRequestStrings.myEmpty, info: true)
-              else
-                _StatusCard(
-                  request: request,
-                  escalating: _escalating,
-                  onEscalate: _escalate,
-                ),
-            ],
-          ),
-        ),
-      ),
+      ],
     );
   }
 }
@@ -177,96 +151,45 @@ class _StatusCard extends StatelessWidget {
   final VoidCallback onEscalate;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.border),
-    ),
+  Widget build(BuildContext context) => SectionCard(
     child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 JoinRequestStrings.statusLabel,
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
-                ),
+                style: context.text.titleMedium,
               ),
             ),
             JoinRequestStatusChip(status: request.status),
           ],
         ),
-        const SizedBox(height: 12),
-        Text(
-          '${JoinRequestStrings.createdLabel}: '
-          '${formatJoinRequestDate(request.createdAt)}',
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        const SizedBox(height: AppSpace.sm),
+        InfoRow(
+          icon: Icons.send_outlined,
+          label: JoinRequestStrings.createdLabel,
+          value: formatJoinRequestDate(request.createdAt),
         ),
-        Text(
-          '${JoinRequestStrings.expiresLabel}: '
-          '${formatJoinRequestDate(request.expiresAt)}',
-          style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        InfoRow(
+          icon: Icons.hourglass_bottom_rounded,
+          label: JoinRequestStrings.expiresLabel,
+          value: formatJoinRequestDate(request.expiresAt),
         ),
         if (request.canEscalate) ...[
-          const SizedBox(height: 16),
-          const Text(
-            JoinRequestStrings.escalateHint,
-            style: TextStyle(color: AppColors.textPrimary, height: 1.4),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              key: const Key('join_request_escalate'),
-              onPressed: escalating ? null : onEscalate,
-              child: escalating
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Text(JoinRequestStrings.escalate),
-            ),
+          const Divider(height: AppSpace.xl),
+          Text(JoinRequestStrings.escalateHint, style: context.text.bodyMedium),
+          const SizedBox(height: AppSpace.md),
+          ElevatedButton(
+            key: const Key('join_request_escalate'),
+            onPressed: escalating ? null : onEscalate,
+            child: escalating
+                ? const ButtonSpinner()
+                : const Text(JoinRequestStrings.escalate),
           ),
         ],
       ],
     ),
   );
-}
-
-class _Notice extends StatelessWidget {
-  const _Notice({required this.text, this.info = false, this.action});
-
-  final String text;
-  final bool info;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = info ? AppColors.primary : AppColors.error;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(text, style: TextStyle(color: color)),
-          if (action != null) ...[const SizedBox(height: 8), action!],
-        ],
-      ),
-    );
-  }
 }

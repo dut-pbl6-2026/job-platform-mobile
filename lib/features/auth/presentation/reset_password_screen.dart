@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/error/error_mapper.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_parts.dart';
 import '../../../core/utils/password_validator.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
@@ -72,9 +73,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final t = _effectiveToken;
     if (t == null || t.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Token không hợp lệ'),
-          backgroundColor: AppColors.error,
+          backgroundColor: context.palette.danger.ink,
         ),
       );
       return;
@@ -86,9 +87,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Đặt lại mật khẩu thành công, vui lòng đăng nhập'),
-          backgroundColor: AppColors.success,
+          backgroundColor: context.palette.success.ink,
         ),
       );
       context.go(AppRoutes.login);
@@ -99,7 +100,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: AppColors.error),
+          SnackBar(
+            content: Text(msg),
+            backgroundColor: context.palette.danger.ink,
+          ),
         );
       }
     } finally {
@@ -115,7 +119,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Đặt lại mật khẩu')),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpace.lg),
         child: Form(
           key: _formKey,
           child: Column(
@@ -157,11 +161,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
-                height: 52,
                 child: ElevatedButton(
                   onPressed: _loading ? null : _submit,
                   child: _loading
-                      ? const CircularProgressIndicator(color: Colors.white)
+                      ? const ButtonSpinner()
                       : const Text('Đặt lại'),
                 ),
               ),

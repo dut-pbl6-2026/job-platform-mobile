@@ -17,7 +17,7 @@ void main() {
     await tester.pumpWidget(const App());
 
     // Verify initial splash screen
-    expect(find.text('Job Platform'), findsOneWidget);
+    expect(find.text('vialo'), findsOneWidget);
     expect(find.text('Nền tảng Việc làm Việt Nam'), findsOneWidget);
 
     // Advance splash screen timer (2.5s)

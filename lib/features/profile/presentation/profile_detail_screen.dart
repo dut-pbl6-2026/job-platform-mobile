@@ -1,23 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+
+import '../../../core/error/save_failure.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format_utils.dart';
+import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/entry_form.dart';
+import '../../../core/widgets/reorder_sheet.dart';
+import '../../../core/widgets/state_view.dart';
 import '../../../core/widgets/user_avatar.dart';
 import '../../auth/domain/models/user_model.dart';
 import '../data/repositories/api_profile_repository.dart';
 import '../domain/models/profile_model.dart';
+import '../domain/models/profile_sections.dart';
 import '../domain/repositories/profile_repository.dart';
-import 'widgets/add_education_dialog.dart';
-import 'widgets/add_experience_dialog.dart';
 import 'widgets/add_skill_dialog.dart';
 import 'widgets/edit_profile_dialog.dart';
-import 'widgets/education_section.dart';
-import 'widgets/experience_section.dart';
-import 'widgets/skills_section.dart';
+import 'widgets/profile_parts.dart';
 
-/// Detailed User Profile Screen with personal info, skills, experience, and education (PROFILE-01, MOB-01-05)
+/// The signed-in user's profile: personal details and every profile section
+/// (PROFILE-01, MOB-01-05).
 class ProfileDetailScreen extends StatefulWidget {
   final IProfileRepository? profileRepository;
 
@@ -64,665 +69,606 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
     }
   }
 
-  void _showErrorSnackBar(ScaffoldMessengerState messenger, String message) {
-    messenger.showSnackBar(
-      SnackBar(
-        backgroundColor: AppColors.error,
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-      ),
+  /// Re-reads the profile after a change without blanking the page.
+  Future<void> _reload() async {
+    try {
+      final p = await _repository.getOrCreateProfile();
+      if (mounted) setState(() => _profile = p);
+    } catch (_) {
+      if (mounted) {
+        showAppSnack(context, 'Đã lưu nhưng chưa tải lại được hồ sơ.');
+      }
+    }
+  }
+
+  /// Runs a repository write and reports how it ended.
+  Future<void> _write(
+    Future<Object?> Function() action, {
+    required String success,
+    required String failure,
+  }) async {
+    try {
+      await action();
+      await _reload();
+      if (mounted) showAppSnack(context, success);
+    } on SaveFailure catch (e) {
+      if (mounted) showAppSnack(context, e.message);
+    } catch (_) {
+      if (mounted) showAppSnack(context, failure);
+    }
+  }
+
+  Future<void> _openForm({
+    required String title,
+    required List<FieldSpec> fields,
+    required Future<Object?> Function(Map<String, Object?> values) save,
+    required String failure,
+    Map<String, Object?> initial = const {},
+  }) async {
+    final saved = await EntryFormScreen.open(
+      context,
+      title: title,
+      fields: fields,
+      initial: initial,
+      onSubmit: (values) async {
+        try {
+          await save(values);
+        } on SaveFailure {
+          rethrow;
+        } catch (_) {
+          throw SaveFailure(failure);
+        }
+      },
+    );
+    if (saved && mounted) {
+      await _reload();
+      if (mounted) showAppSnack(context, 'Đã lưu hồ sơ.');
+    }
+  }
+
+  Future<void> _delete(String what, Future<void> Function() action) async {
+    final confirmed = await confirmAction(
+      context,
+      title: 'Xóa $what?',
+      message: 'Thao tác này không thể hoàn tác.',
+      confirmLabel: 'Xóa',
+    );
+    if (!confirmed || !mounted) return;
+    await _write(
+      action,
+      success: 'Đã xóa $what.',
+      failure: 'Không thể xóa $what. Vui lòng thử lại.',
     );
   }
 
   void _openEditProfile() {
-    if (_profile == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog(
+    final profile = _profile;
+    if (profile == null) return;
+    showDialog<void>(
       context: context,
+      useSafeArea: false,
       builder: (context) => EditProfileDialog(
-        profile: _profile!,
-        onSave: (updated) async {
-          final previous = _profile;
-          setState(() => _profile = updated);
-          try {
-            final saved = await _repository.updateProfile(updated);
-            if (mounted) {
-              setState(() => _profile = saved);
-            }
-            messenger.showSnackBar(
-              const SnackBar(
-                backgroundColor: AppColors.success,
-                content: Text('Đã cập nhật thông tin hồ sơ thành công!'),
-              ),
-            );
-          } catch (_) {
-            if (mounted) {
-              setState(() => _profile = previous);
-            }
-            _showErrorSnackBar(
-              messenger,
-              'Không thể cập nhật thông tin hồ sơ. Vui lòng thử lại.',
-            );
-          }
-        },
+        profile: profile,
+        onSave: (updated) => _write(
+          () => _repository.updateProfile(updated),
+          success: 'Đã cập nhật thông tin hồ sơ.',
+          failure: 'Không thể cập nhật thông tin hồ sơ. Vui lòng thử lại.',
+        ),
       ),
     );
   }
 
   void _openAddSkill() {
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (context) => AddSkillDialog(
-        onAdd: (newSkill) async {
-          try {
-            final added = await _repository.addSkill(newSkill);
-            if (mounted && _profile != null) {
-              setState(() {
-                _profile = _profile!.copyWith(
-                  skills: List.from(_profile!.skills)..add(added),
-                );
-              });
-              messenger.showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppColors.success,
-                  content: Text('Đã thêm kỹ năng mới thành công!'),
-                ),
-              );
-            }
-          } catch (_) {
-            _showErrorSnackBar(
-              messenger,
-              'Không thể thêm kỹ năng mới. Vui lòng thử lại.',
-            );
-          }
-        },
+        onAdd: (skill) => _write(
+          () => _repository.addSkill(skill),
+          success: 'Đã thêm kỹ năng.',
+          failure: 'Không thể thêm kỹ năng mới. Vui lòng thử lại.',
+        ),
       ),
     );
   }
 
-  Future<void> _handleDeleteSkill(String skillId) async {
-    if (_profile == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final previousSkills = List<SkillModel>.from(_profile!.skills);
-    final updatedSkills = previousSkills.where((s) => s.id != skillId).toList();
-    setState(() {
-      _profile = _profile!.copyWith(skills: updatedSkills);
-    });
-    try {
-      await _repository.deleteSkill(skillId);
-    } catch (_) {
-      if (mounted && _profile != null) {
-        setState(() {
-          _profile = _profile!.copyWith(skills: previousSkills);
-        });
-      }
-      _showErrorSnackBar(messenger, 'Không thể xóa kỹ năng. Vui lòng thử lại.');
-    }
-  }
-
-  void _openAddExperience() {
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      builder: (context) => AddExperienceDialog(
-        onAdd: (newExp) async {
-          try {
-            final added = await _repository.addExperience(newExp);
-            if (mounted && _profile != null) {
-              setState(() {
-                _profile = _profile!.copyWith(
-                  experiences: List.from(_profile!.experiences)
-                    ..insert(0, added),
-                );
-              });
-              messenger.showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppColors.success,
-                  content: Text('Đã thêm kinh nghiệm làm việc thành công!'),
-                ),
-              );
-            }
-          } catch (_) {
-            _showErrorSnackBar(
-              messenger,
-              'Không thể thêm kinh nghiệm làm việc. Vui lòng thử lại.',
-            );
-          }
-        },
-      ),
+  void _openExperience([WorkExperienceModel? existing]) {
+    _openForm(
+      title: existing == null ? 'Thêm kinh nghiệm' : 'Sửa kinh nghiệm',
+      failure: 'Không thể lưu kinh nghiệm làm việc. Vui lòng thử lại.',
+      initial: existing == null
+          ? const {}
+          : {
+              'title': existing.title,
+              'company': existing.company,
+              'startDate': FormatUtils.formatIsoDateOnly(existing.startDate),
+              'endDate': existing.endDate == null
+                  ? null
+                  : FormatUtils.formatIsoDateOnly(existing.endDate!),
+              'isCurrent': existing.isCurrent,
+              'description': existing.description,
+            },
+      fields: const [
+        FieldSpec('title', 'Chức danh', required: true),
+        FieldSpec('company', 'Công ty', required: true),
+        FieldSpec(
+          'startDate',
+          'Ngày bắt đầu',
+          kind: FieldKind.date,
+          required: true,
+        ),
+        FieldSpec('endDate', 'Ngày kết thúc', kind: FieldKind.date),
+        FieldSpec('isCurrent', 'Đang làm việc tại đây', kind: FieldKind.toggle),
+        FieldSpec('description', 'Mô tả công việc', kind: FieldKind.multiline),
+      ],
+      save: (values) {
+        final entry = WorkExperienceModel(
+          id: existing?.id ?? '',
+          title: values['title'] as String,
+          company: values['company'] as String,
+          startDate: DateTime.parse(values['startDate'] as String),
+          endDate: DateTime.tryParse(values['endDate'] as String? ?? ''),
+          isCurrent: values['isCurrent'] == true,
+          description: values['description'] as String?,
+        );
+        return existing == null
+            ? _repository.addExperience(entry)
+            : _repository.updateExperience(entry);
+      },
     );
   }
 
-  void _openEditExperience(WorkExperienceModel existing) {
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      builder: (context) => AddExperienceDialog(
-        initialExperience: existing,
-        onAdd: (edited) async {
-          try {
-            final saved = await _repository.updateExperience(edited);
-            if (mounted && _profile != null) {
-              setState(() {
-                _profile = _profile!.copyWith(
-                  experiences: _profile!.experiences
-                      .map((e) => e.id == saved.id ? saved : e)
-                      .toList(),
-                );
-              });
-              messenger.showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppColors.success,
-                  content: Text('Đã cập nhật kinh nghiệm làm việc!'),
-                ),
-              );
-            }
-          } catch (_) {
-            _showErrorSnackBar(
-              messenger,
-              'Không thể cập nhật kinh nghiệm làm việc. Vui lòng thử lại.',
-            );
-          }
-        },
-      ),
+  void _openEducation([EducationModel? existing]) {
+    _openForm(
+      title: existing == null ? 'Thêm học vấn' : 'Sửa học vấn',
+      failure: 'Không thể lưu thông tin học vấn. Vui lòng thử lại.',
+      initial: existing == null
+          ? const {}
+          : {
+              'institution': existing.institution,
+              'degree': existing.degree,
+              'field': existing.field,
+              'startDate': FormatUtils.formatIsoDateOnly(existing.startDate),
+              'endDate': existing.endDate == null
+                  ? null
+                  : FormatUtils.formatIsoDateOnly(existing.endDate!),
+              'grade': existing.grade,
+              'description': existing.description,
+            },
+      fields: const [
+        FieldSpec('institution', 'Trường / cơ sở đào tạo', required: true),
+        FieldSpec('degree', 'Bằng cấp', required: true),
+        FieldSpec('field', 'Chuyên ngành', required: true),
+        FieldSpec(
+          'startDate',
+          'Ngày bắt đầu',
+          kind: FieldKind.date,
+          required: true,
+        ),
+        FieldSpec('endDate', 'Ngày tốt nghiệp', kind: FieldKind.date),
+        FieldSpec('grade', 'Xếp loại / GPA'),
+        FieldSpec(
+          'description',
+          'Mô tả',
+          kind: FieldKind.multiline,
+          maxLength: 2000,
+        ),
+      ],
+      save: (values) {
+        final entry = EducationModel(
+          id: existing?.id ?? '',
+          institution: values['institution'] as String,
+          degree: values['degree'] as String,
+          field: values['field'] as String,
+          startDate: DateTime.parse(values['startDate'] as String),
+          endDate: DateTime.tryParse(values['endDate'] as String? ?? ''),
+          grade: values['grade'] as String?,
+          description: values['description'] as String?,
+        );
+        return existing == null
+            ? _repository.addEducation(entry)
+            : _repository.updateEducation(entry);
+      },
     );
   }
 
-  Future<void> _handleDeleteExperience(String expId) async {
-    if (_profile == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final previous = List<WorkExperienceModel>.from(_profile!.experiences);
-    final updated = previous.where((e) => e.id != expId).toList();
-    setState(() {
-      _profile = _profile!.copyWith(experiences: updated);
-    });
-    try {
-      await _repository.deleteExperience(expId);
-    } catch (_) {
-      if (mounted && _profile != null) {
-        setState(() {
-          _profile = _profile!.copyWith(experiences: previous);
-        });
-      }
-      _showErrorSnackBar(
-        messenger,
-        'Không thể xóa kinh nghiệm làm việc. Vui lòng thử lại.',
-      );
-    }
-  }
-
-  void _openAddEducation() {
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      builder: (context) => AddEducationDialog(
-        onAdd: (newEdu) async {
-          try {
-            final added = await _repository.addEducation(newEdu);
-            if (mounted && _profile != null) {
-              setState(() {
-                _profile = _profile!.copyWith(
-                  educations: List.from(_profile!.educations)..insert(0, added),
-                );
-              });
-              messenger.showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppColors.success,
-                  content: Text('Đã thêm học vấn thành công!'),
-                ),
-              );
-            }
-          } catch (_) {
-            _showErrorSnackBar(
-              messenger,
-              'Không thể thêm thông tin học vấn. Vui lòng thử lại.',
-            );
-          }
-        },
-      ),
+  void _openItem(ProfileSectionType type, [ProfileEntry? existing]) {
+    _openForm(
+      title: existing == null ? 'Thêm ${type.noun}' : 'Sửa ${type.noun}',
+      fields: type.fields,
+      initial: existing?.values ?? const {},
+      failure: 'Không lưu được hồ sơ. Vui lòng thử lại.',
+      save: (values) => existing == null
+          ? _repository.createItem(type.path, values)
+          : _repository.updateItem(type.path, existing.id, values),
     );
   }
 
-  void _openEditEducation(EducationModel existing) {
-    final messenger = ScaffoldMessenger.of(context);
-    showDialog(
-      context: context,
-      builder: (context) => AddEducationDialog(
-        initialEducation: existing,
-        onAdd: (edited) async {
-          try {
-            final saved = await _repository.updateEducation(edited);
-            if (mounted && _profile != null) {
-              setState(() {
-                _profile = _profile!.copyWith(
-                  educations: _profile!.educations
-                      .map((e) => e.id == saved.id ? saved : e)
-                      .toList(),
-                );
-              });
-              messenger.showSnackBar(
-                const SnackBar(
-                  backgroundColor: AppColors.success,
-                  content: Text('Đã cập nhật thông tin học vấn!'),
-                ),
-              );
-            }
-          } catch (_) {
-            _showErrorSnackBar(
-              messenger,
-              'Không thể cập nhật thông tin học vấn. Vui lòng thử lại.',
-            );
-          }
-        },
-      ),
+  void _openCustomSection([ProfileEntry? existing]) {
+    _openForm(
+      title: existing == null ? 'Thêm mục tùy chỉnh' : 'Đổi tên mục',
+      fields: customSectionFields,
+      initial: existing?.values ?? const {},
+      failure: 'Không lưu được hồ sơ. Vui lòng thử lại.',
+      save: (values) => existing == null
+          ? _repository.createItem(customSectionsPath, values)
+          : _repository.updateItem(customSectionsPath, existing.id, values),
     );
   }
 
-  Future<void> _handleDeleteEducation(String eduId) async {
-    if (_profile == null) return;
-    final messenger = ScaffoldMessenger.of(context);
-    final previous = List<EducationModel>.from(_profile!.educations);
-    final updated = previous.where((e) => e.id != eduId).toList();
-    setState(() {
-      _profile = _profile!.copyWith(educations: updated);
-    });
-    try {
-      await _repository.deleteEducation(eduId);
-    } catch (_) {
-      if (mounted && _profile != null) {
-        setState(() {
-          _profile = _profile!.copyWith(educations: previous);
-        });
-      }
-      _showErrorSnackBar(
-        messenger,
-        'Không thể xóa thông tin học vấn. Vui lòng thử lại.',
-      );
-    }
+  Future<void> _reorder(
+    String path,
+    String title,
+    List<ProfileEntry> items,
+    String Function(ProfileEntry) label,
+  ) async {
+    final ids = await showReorderSheet(
+      context,
+      title: title,
+      items: [for (final item in items) (id: item.id, label: label(item))],
+    );
+    if (ids == null || !mounted) return;
+    await _write(
+      () => _repository.reorderItems(path, ids),
+      success: 'Đã lưu thứ tự.',
+      failure: 'Không lưu được thứ tự. Vui lòng thử lại.',
+    );
+  }
+
+  Future<void> _copyLink(String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (mounted) showAppSnack(context, 'Đã sao chép liên kết.');
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: const Text('Hồ sơ cá nhân'),
-        centerTitle: true,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: 'Chỉnh sửa hồ sơ',
-            onPressed: _profile != null ? _openEditProfile : null,
-          ),
-        ],
-      ),
-      body: _buildBody(),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Hồ sơ cá nhân'),
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.edit_outlined),
+          tooltip: 'Chỉnh sửa hồ sơ',
+          onPressed: _profile != null ? _openEditProfile : null,
+        ),
+      ],
+    ),
+    body: _buildBody(),
+  );
 
   Widget _buildBody() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
+    if (_isLoading) return const ListSkeleton();
+
+    final profile = _profile;
+    if (_errorMessage != null || profile == null) {
+      return StateView.error(
+        title: _errorMessage ?? 'Không thể tải hồ sơ.',
+        onRetry: _fetchProfile,
       );
     }
 
-    if (_errorMessage != null || _profile == null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.person_off_outlined,
-                size: 56,
-                color: AppColors.textHint,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                _errorMessage ?? 'Không thể tải hồ sơ.',
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _fetchProfile,
-                child: const Text('Thử lại'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final profile = _profile!;
+    final filled = [
+      for (final type in profileSectionTypes)
+        if (profile.section(type.key).isNotEmpty) type,
+    ];
+    final custom = profile.section(customSectionsKey);
+    const gap = SizedBox(height: AppSpace.md);
 
     return RefreshIndicator(
       onRefresh: _fetchProfile,
-      color: AppColors.primary,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpace.lg),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Profile Header Card
-            _buildProfileHeaderCard(profile),
-
-            const SizedBox(height: 16),
-
-            // Profile Completion Progress Card
-            _buildCompletionCard(profile),
-
-            const SizedBox(height: 20),
-
-            // Summary / Bio Card
-            _buildSummaryCard(profile),
-
-            const SizedBox(height: 24),
-
-            // Skills Section (PROFILE-01-02)
-            SkillsSection(
-              skills: profile.skills,
-              onAddSkill: _openAddSkill,
-              onDeleteSkill: _handleDeleteSkill,
-            ),
-
-            const SizedBox(height: 24),
-
-            // Work Experience Section (PROFILE-01-03)
-            ExperienceSection(
-              experiences: profile.experiences,
-              onAddExperience: _openAddExperience,
-              onEditExperience: _openEditExperience,
-              onDeleteExperience: _handleDeleteExperience,
-            ),
-
-            const SizedBox(height: 24),
-
-            // Education Section (PROFILE-01-04)
-            EducationSection(
-              educations: profile.educations,
-              onAddEducation: _openAddEducation,
-              onEditEducation: _openEditEducation,
-              onDeleteEducation: _handleDeleteEducation,
-            ),
-
-            const SizedBox(height: 24),
-
-            // Quick Access Card to Application History (candidate-only route)
-            if (AuthSession.instance.resolvedRole == UserRole.user)
-              InkWell(
-                onTap: () {
-                  context.push(AppRoutes.applications);
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        AppColors.primary.withValues(alpha: 0.08),
-                        AppColors.primaryLight.withValues(alpha: 0.15),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.history_edu_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Lịch sử ứng tuyển',
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.bold,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Theo dõi trạng thái các việc làm đã nộp CV',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.primary,
-                        size: 24,
-                      ),
-                    ],
-                  ),
-                ),
+            _header(profile),
+            if (AuthSession.instance.resolvedRole == UserRole.user) ...[
+              gap,
+              _shortcuts(),
+            ],
+            gap,
+            _completion(profile),
+            if (profile.summary?.isNotEmpty == true) ...[
+              gap,
+              SectionCard(
+                title: 'Giới thiệu bản thân',
+                child: Text(profile.summary!, style: context.text.bodyMedium),
               ),
-
-            const SizedBox(height: 20),
+            ],
+            gap,
+            _skills(profile),
+            gap,
+            _experiences(profile),
+            gap,
+            _educations(profile),
+            for (final type in filled) ...[
+              gap,
+              _optionalSection(type, profile.section(type.key)),
+            ],
+            for (final section in custom) ...[gap, _customSection(section)],
+            gap,
+            _addSections(profile, custom),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildProfileHeaderCard(ProfileModel profile) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              // Avatar (renders remote avatarUrl when available — STORE-01-02)
-              UserAvatar(
-                name: profile.fullName,
-                imageUrl: profile.avatarUrl,
-                radius: 34,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+  Widget _header(ProfileModel profile) => SectionCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            UserAvatar(
+              name: profile.fullName,
+              imageUrl: profile.avatarUrl,
+              radius: 30,
+            ),
+            const SizedBox(width: AppSpace.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(profile.fullName, style: context.text.headlineSmall),
+                  if (profile.headline?.isNotEmpty == true)
                     Text(
-                      profile.fullName,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimary,
+                      profile.headline!,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: context.palette.muted,
                       ),
                     ),
-                    if (profile.headline != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        profile.headline!,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
-
-          const SizedBox(height: 16),
-          const Divider(height: 1, color: AppColors.divider),
-          const SizedBox(height: 12),
-
-          // Contact details
-          if (profile.phone != null) ...[
-            _buildContactChip(Icons.phone_outlined, profile.phone!),
-            const SizedBox(height: 6),
-          ],
-          if (profile.address != null) ...[
-            _buildContactChip(Icons.location_on_outlined, profile.address!),
-            if (profile.dateOfBirth != null) const SizedBox(height: 6),
-          ],
-          if (profile.dateOfBirth != null) ...[
-            _buildContactChip(
-              Icons.cake_outlined,
-              'Ngày sinh: ${FormatUtils.formatDate(profile.dateOfBirth!)}',
             ),
           ],
+        ),
+        if (profile.phone != null ||
+            profile.address != null ||
+            profile.dateOfBirth != null) ...[
+          const Divider(height: AppSpace.xl),
+          if (profile.phone != null)
+            InfoRow(icon: Icons.phone_outlined, value: profile.phone!),
+          if (profile.address != null)
+            InfoRow(icon: Icons.location_on_outlined, value: profile.address!),
+          if (profile.dateOfBirth != null)
+            InfoRow(
+              icon: Icons.cake_outlined,
+              value:
+                  'Ngày sinh: ${FormatUtils.formatDate(profile.dateOfBirth!)}',
+            ),
         ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 
-  Widget _buildContactChip(IconData icon, String text) {
-    return Row(
+  Widget _shortcuts() => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Column(
       children: [
-        Icon(icon, size: 16, color: AppColors.textSecondary),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: const TextStyle(
-              fontSize: 12,
-              color: AppColors.textSecondary,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
+        ListTile(
+          leading: const Icon(Icons.description_outlined),
+          title: const Text('CV của tôi'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push(AppRoutes.cv),
+        ),
+        const Divider(),
+        ListTile(
+          leading: const Icon(Icons.send_outlined),
+          title: const Text('Lịch sử ứng tuyển'),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push(AppRoutes.applications),
         ),
       ],
-    );
-  }
+    ),
+  );
 
-  Widget _buildCompletionCard(ProfileModel profile) {
-    final pct = profile.completionPercentage;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
+  Widget _completion(ProfileModel profile) {
+    final percent = profile.completionPercentage;
+    final missing = [
+      if ((profile.phone ?? '').isEmpty) 'số điện thoại',
+      if ((profile.address ?? '').isEmpty) 'địa chỉ',
+      if ((profile.headline ?? '').isEmpty) 'chức danh',
+      if ((profile.summary ?? '').isEmpty) 'phần giới thiệu',
+      if (profile.skills.isEmpty) 'kỹ năng',
+      if (profile.experiences.isEmpty) 'kinh nghiệm',
+      if (profile.educations.isEmpty) 'học vấn',
+    ];
+    return SectionCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Độ hoàn thiện hồ sơ',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textPrimary,
+              Expanded(
+                child: Text(
+                  'Độ hoàn thiện hồ sơ',
+                  style: context.text.titleSmall,
                 ),
               ),
-              Text(
-                '$pct%',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: pct >= 80 ? AppColors.success : AppColors.primary,
-                ),
-              ),
+              Text('$percent%', style: context.text.titleSmall),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.sm),
           ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: pct / 100.0,
-              minHeight: 8,
-              backgroundColor: AppColors.border,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                pct >= 80 ? AppColors.success : AppColors.primary,
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(value: percent / 100, minHeight: 6),
+          ),
+          if (missing.isNotEmpty) ...[
+            const SizedBox(height: AppSpace.sm),
+            Text(
+              'Còn thiếu: ${missing.join(', ')}.',
+              style: context.text.bodySmall,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _skills(ProfileModel profile) => ProfileSectionCard(
+    title: 'Kỹ năng chuyên môn (${profile.skills.length})',
+    onAdd: _openAddSkill,
+    emptyText: 'Chưa có kỹ năng nào.',
+    children: [
+      if (profile.skills.isNotEmpty)
+        Wrap(
+          spacing: AppSpace.sm,
+          children: [
+            for (final skill in profile.skills)
+              InputChip(
+                label: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(skill.name, overflow: TextOverflow.ellipsis),
+                    ),
+                    if (skill.yearsOfExperience > 0)
+                      Text(
+                        ' · ${skill.yearsOfExperience} năm',
+                        style: context.text.bodySmall,
+                      ),
+                  ],
+                ),
+                deleteButtonTooltipMessage: 'Xóa kỹ năng ${skill.name}',
+                onDeleted: () =>
+                    _delete('kỹ năng', () => _repository.deleteSkill(skill.id)),
               ),
-            ),
+          ],
+        ),
+    ],
+  );
+
+  Widget _experiences(ProfileModel profile) => ProfileSectionCard(
+    title: 'Kinh nghiệm làm việc (${profile.experiences.length})',
+    onAdd: _openExperience,
+    emptyText: 'Chưa có kinh nghiệm làm việc nào.',
+    children: [
+      for (final item in profile.experiences)
+        ProfileEntryTile(
+          title: item.title,
+          subtitle: item.company,
+          period: item.formattedPeriod,
+          description: item.description,
+          onEdit: () => _openExperience(item),
+          onDelete: () => _delete(
+            'kinh nghiệm',
+            () => _repository.deleteExperience(item.id),
           ),
-          const SizedBox(height: 8),
-          Text(
-            pct >= 80
-                ? 'Hồ sơ của bạn đã rất đầy đủ và thu hút nhà tuyển dụng!'
-                : 'Hoàn thiện thêm kỹ năng và học vấn để tăng 300% cơ hội trúng tuyển.',
-            style: const TextStyle(fontSize: 11, color: AppColors.textHint),
-          ),
-        ],
+        ),
+    ],
+  );
+
+  Widget _educations(ProfileModel profile) => ProfileSectionCard(
+    title: 'Học vấn & Bằng cấp (${profile.educations.length})',
+    onAdd: _openEducation,
+    emptyText: 'Chưa có thông tin học vấn.',
+    children: [
+      for (final item in profile.educations)
+        ProfileEntryTile(
+          title: item.institution,
+          subtitle: [
+            item.degree,
+            item.field,
+          ].where((v) => v.isNotEmpty).join(' · '),
+          period: [
+            item.formattedPeriod,
+            if ((item.grade ?? '').isNotEmpty) item.grade!,
+          ].join(' · '),
+          description: item.description,
+          onEdit: () => _openEducation(item),
+          onDelete: () =>
+              _delete('học vấn', () => _repository.deleteEducation(item.id)),
+        ),
+    ],
+  );
+
+  List<Widget> _items(ProfileSectionType type, List<ProfileEntry> items) => [
+    for (final item in items)
+      ProfileEntryTile(
+        title: item.text(type.primary),
+        subtitle: type.subtitleOf(item),
+        period: type.dateOf(item),
+        description: item.text('description'),
+        link: type.url == null ? null : item.text(type.url!),
+        onCopyLink: _copyLink,
+        onEdit: () => _openItem(type, item),
+        onDelete: () => _delete(
+          type.noun,
+          () => _repository.deleteItem(type.path, item.id),
+        ),
       ),
+  ];
+
+  Widget _optionalSection(ProfileSectionType type, List<ProfileEntry> items) =>
+      ProfileSectionCard(
+        title: '${type.title} (${items.length})',
+        onAdd: () => _openItem(type),
+        onReorder: items.length < 2
+            ? null
+            : () => _reorder(
+                type.path,
+                'Sắp xếp ${type.title.toLowerCase()}',
+                items,
+                (item) => item.text(type.primary),
+              ),
+        children: _items(type, items),
+      );
+
+  Widget _customSection(ProfileEntry section) {
+    final type = customSectionType(section);
+    return ProfileSectionCard(
+      title: type.title,
+      onAdd: () => _openItem(type),
+      onReorder: section.entries.length < 2
+          ? null
+          : () => _reorder(
+              type.path,
+              'Sắp xếp ${type.title}',
+              section.entries,
+              (item) => item.text('title'),
+            ),
+      onRename: () => _openCustomSection(section),
+      onRemove: () => _delete(
+        'mục "${type.title}"',
+        () => _repository.deleteItem(customSectionsPath, section.id),
+      ),
+      emptyText: 'Chưa có nội dung trong mục này.',
+      children: _items(type, section.entries),
     );
   }
 
-  Widget _buildSummaryCard(ProfileModel profile) {
-    if (profile.summary == null || profile.summary!.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Giới thiệu bản thân',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textPrimary,
+  Widget _addSections(ProfileModel profile, List<ProfileEntry> custom) =>
+      SectionCard(
+        title: 'Bổ sung hồ sơ',
+        child: Wrap(
+          spacing: AppSpace.sm,
+          children: [
+            for (final type in profileSectionTypes)
+              if (profile.section(type.key).isEmpty)
+                ActionChip(
+                  key: Key('add_section_${type.key}'),
+                  avatar: Icon(type.icon, size: 18),
+                  label: Text(type.title),
+                  onPressed: () => _openItem(type),
+                ),
+            ActionChip(
+              key: const Key('add_custom_section'),
+              avatar: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('Mục tùy chỉnh'),
+              onPressed: _openCustomSection,
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            profile.summary!,
-            style: const TextStyle(
-              fontSize: 13,
-              color: AppColors.textPrimary,
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+            if (custom.length > 1)
+              ActionChip(
+                avatar: const Icon(Icons.swap_vert_rounded, size: 18),
+                label: const Text('Sắp xếp mục tùy chỉnh'),
+                onPressed: () => _reorder(
+                  customSectionsPath,
+                  'Sắp xếp mục tùy chỉnh',
+                  custom,
+                  (item) => item.text('title'),
+                ),
+              ),
+          ],
+        ),
+      );
 }

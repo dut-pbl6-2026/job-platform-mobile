@@ -9,6 +9,7 @@ import 'app.dart';
 import 'core/network/api_config.dart';
 import 'core/services/hive_cache_service.dart';
 import 'core/services/push_notification_service.dart';
+import 'core/theme/theme_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -56,6 +57,9 @@ void main() async {
 
   // Mount App widget tree immediately so UI renders without white screen delay
   runApp(const ProviderScope(child: App()));
+
+  // Restore the saved appearance preference; the app rebuilds when it arrives.
+  unawaited(ThemeController.instance.load());
 
   // Initialize Push Notification Service asynchronously in background (PUSH-01)
   unawaited(

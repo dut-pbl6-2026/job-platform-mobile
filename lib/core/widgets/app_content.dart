@@ -21,7 +21,7 @@ class AppContent extends StatelessWidget {
             maxWidth: isTablet ? maxWidth : constraints.maxWidth,
           ),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: isTablet ? 0 : 20),
+            padding: EdgeInsets.symmetric(horizontal: isTablet ? 0 : 16),
             child: child,
           ),
         ),

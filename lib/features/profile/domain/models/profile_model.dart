@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'profile_sections.dart';
+
 /// Skill entity model according to SRS 3.6.4 (PROFILE-01-02)
 @immutable
 class SkillModel {
@@ -140,6 +142,7 @@ class EducationModel {
   final DateTime startDate;
   final DateTime? endDate;
   final String? grade;
+  final String? description;
 
   const EducationModel({
     required this.id,
@@ -149,6 +152,7 @@ class EducationModel {
     required this.startDate,
     this.endDate,
     this.grade,
+    this.description,
   });
 
   /// User-friendly formatted period, e.g. "2016 - 2020"
@@ -166,6 +170,7 @@ class EducationModel {
     DateTime? startDate,
     DateTime? endDate,
     String? grade,
+    String? description,
   }) {
     return EducationModel(
       id: id ?? this.id,
@@ -175,6 +180,7 @@ class EducationModel {
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       grade: grade ?? this.grade,
+      description: description ?? this.description,
     );
   }
 
@@ -191,6 +197,7 @@ class EducationModel {
           ? DateTime.tryParse(json['endDate'].toString())
           : null,
       grade: json['grade'] as String?,
+      description: json['description'] as String?,
     );
   }
 
@@ -203,6 +210,7 @@ class EducationModel {
       'startDate': startDate.toIso8601String(),
       'endDate': endDate?.toIso8601String(),
       'grade': grade,
+      'description': description,
     };
   }
 }
@@ -222,6 +230,9 @@ class ProfileModel {
   final List<SkillModel> skills;
   final List<WorkExperienceModel> experiences;
   final List<EducationModel> educations;
+
+  /// Optional sections keyed by their array name, including `customSections`.
+  final Map<String, List<ProfileEntry>> sections;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -238,9 +249,12 @@ class ProfileModel {
     this.skills = const [],
     this.experiences = const [],
     this.educations = const [],
+    this.sections = const {},
     required this.createdAt,
     required this.updatedAt,
   });
+
+  List<ProfileEntry> section(String key) => sections[key] ?? const [];
 
   /// Profile completion score (0 to 100%)
   int get completionPercentage {
@@ -269,6 +283,7 @@ class ProfileModel {
     List<SkillModel>? skills,
     List<WorkExperienceModel>? experiences,
     List<EducationModel>? educations,
+    Map<String, List<ProfileEntry>>? sections,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -285,6 +300,7 @@ class ProfileModel {
       skills: skills ?? this.skills,
       experiences: experiences ?? this.experiences,
       educations: educations ?? this.educations,
+      sections: sections ?? this.sections,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -348,6 +364,13 @@ class ProfileModel {
       skills: skillsList,
       experiences: expList,
       educations: eduList,
+      sections: {
+        for (final key in [
+          for (final type in profileSectionTypes) type.key,
+          customSectionsKey,
+        ])
+          key: ProfileEntry.listFromJson(json[key]),
+      },
       createdAt: json['createdAt'] != null
           ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now()
           : DateTime.now(),
@@ -371,6 +394,8 @@ class ProfileModel {
       'skills': skills.map((e) => e.toJson()).toList(),
       'experiences': experiences.map((e) => e.toJson()).toList(),
       'educations': educations.map((e) => e.toJson()).toList(),
+      for (final entry in sections.entries)
+        entry.key: entry.value.map((e) => e.toJson()).toList(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
     };

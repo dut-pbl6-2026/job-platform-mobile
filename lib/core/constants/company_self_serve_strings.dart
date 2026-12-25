@@ -122,7 +122,6 @@ abstract final class JoinRequestStrings {
 
   static const myTitle = 'Yêu cầu tham gia công ty';
   static const statusLabel = 'Trạng thái yêu cầu';
-  static const requesterRefPrefix = 'Người dùng';
   static const myEmpty =
       'Bạn chưa có yêu cầu tham gia công ty nào. Yêu cầu được tạo khi bạn '
       'xác minh email công ty của một doanh nghiệp đã có trên hệ thống.';

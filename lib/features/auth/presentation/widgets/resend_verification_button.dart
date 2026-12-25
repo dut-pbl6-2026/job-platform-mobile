@@ -111,7 +111,9 @@ class _ResendVerificationButtonState extends State<ResendVerificationButton> {
             _notice!,
             style: TextStyle(
               fontSize: 13,
-              color: _noticeIsError ? AppColors.error : AppColors.success,
+              color: _noticeIsError
+                  ? context.palette.danger.ink
+                  : context.palette.success.ink,
             ),
           ),
         ],

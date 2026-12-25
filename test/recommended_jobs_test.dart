@@ -528,7 +528,7 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('C'), findsOneWidget);
+      expect(find.byIcon(Icons.apartment_rounded), findsOneWidget);
     });
 
     testWidgets('RecommendedJobCard shows the strategy label and no score', (

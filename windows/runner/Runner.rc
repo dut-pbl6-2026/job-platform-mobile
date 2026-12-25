@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.dutpbl6" "\0"
-            VALUE "FileDescription", "job_platform_mobile" "\0"
+            VALUE "FileDescription", "Vialo" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "job_platform_mobile" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.dutpbl6. All rights reserved." "\0"
             VALUE "OriginalFilename", "job_platform_mobile.exe" "\0"
-            VALUE "ProductName", "job_platform_mobile" "\0"
+            VALUE "ProductName", "Vialo" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

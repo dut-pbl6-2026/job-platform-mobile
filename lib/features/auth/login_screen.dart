@@ -7,6 +7,7 @@ import '../../core/error/error_mapper.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/widgets/app_parts.dart';
 import 'data/repositories/api_auth_repository.dart';
 import 'domain/repositories/auth_repository.dart';
 import 'presentation/widgets/auth_layout.dart';
@@ -105,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Đăng nhập thành công! Chào ${result.user.name}'),
-            backgroundColor: AppColors.success,
+            backgroundColor: context.palette.success.ink,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
@@ -122,7 +123,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Đăng nhập thất bại: $msg'),
-            backgroundColor: AppColors.error,
+            backgroundColor: context.palette.danger.ink,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(8),
@@ -143,16 +144,13 @@ class _LoginScreenState extends State<LoginScreen> {
         if (widget.notice != null) ...[
           Text(
             widget.notice!,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppColors.textSecondary,
-            ),
+            style: TextStyle(fontSize: 14, color: context.palette.muted),
           ),
           const SizedBox(height: 14),
         ] else if (widget.verificationEmail != null) ...[
-          const Text(
+          Text(
             registrationPendingVerificationMessage,
-            style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.palette.muted),
           ),
           const SizedBox(height: 8),
           ResendVerificationButton(
@@ -161,30 +159,24 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           const SizedBox(height: 14),
         ],
-        const Center(
+        Center(
           child: Text(
             'Chào mừng trở lại!',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF09090D),
-            ),
+            style: context.text.headlineSmall,
           ),
         ),
         const SizedBox(height: 4),
-        const Center(
+        Center(
           child: Text(
             'Đăng nhập để tiếp tục tìm kiếm công việc phù hợp với bạn.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 13,
-              color: Color(0xFF6B707A),
-              height: 1.5,
+            style: context.text.bodyMedium?.copyWith(
+              color: context.palette.muted,
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 20),
         AutofillGroup(
           child: Form(
             key: _formKey,
@@ -269,29 +261,20 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 8),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
-            shape: const StadiumBorder(),
-            minimumSize: const Size(double.infinity, 50),
+            minimumSize: const Size(double.infinity, 48),
           ),
           onPressed: _isLoading ? null : _handleLogin,
-          child: _isLoading
-              ? const SizedBox.square(
-                  dimension: 24,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : const Text('Đăng nhập'),
+          child: _isLoading ? const ButtonSpinner() : const Text('Đăng nhập'),
         ),
-        const SizedBox(height: 48),
+        const SizedBox(height: 24),
         Center(
           child: Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              const Text(
+              Text(
                 'Chưa có tài khoản?',
-                style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: TextStyle(fontSize: 13, color: context.palette.muted),
               ),
               TextButton(
                 onPressed: () => context.push(AppRoutes.register),
@@ -308,13 +291,6 @@ class _LoginScreenState extends State<LoginScreen> {
               'Bạn đại diện cho doanh nghiệp? Đăng ký công ty',
               style: TextStyle(fontSize: 13),
             ),
-          ),
-        ),
-        const SizedBox(height: 66),
-        const Center(
-          child: Text(
-            'Job Search App',
-            style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
           ),
         ),
       ],
