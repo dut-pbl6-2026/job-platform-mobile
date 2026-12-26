@@ -465,6 +465,10 @@ class _EmailInboxScreenState extends State<EmailInboxScreen> {
               ),
               const SizedBox(width: AppSpace.sm),
               IconButton.filled(
+                style: IconButton.styleFrom(
+                  backgroundColor: context.palette.action,
+                  foregroundColor: context.palette.onAction,
+                ),
                 onPressed: _sending ? null : _send,
                 icon: _sending
                     ? const ButtonSpinner()

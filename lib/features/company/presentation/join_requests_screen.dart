@@ -232,7 +232,6 @@ class _JoinRequestsScreenState extends State<JoinRequestsScreen> {
       return const StateView(
         icon: Icons.group_add_outlined,
         title: JoinRequestStrings.adminEmpty,
-        message: JoinRequestStrings.adminDescription,
       );
     }
 
@@ -240,11 +239,6 @@ class _JoinRequestsScreenState extends State<JoinRequestsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpace.lg),
       children: [
-        Text(
-          JoinRequestStrings.adminDescription,
-          style: context.text.bodyMedium,
-        ),
-        const SizedBox(height: AppSpace.lg),
         if (_requests.length > 1)
           Padding(
             padding: const EdgeInsets.only(bottom: AppSpace.sm),

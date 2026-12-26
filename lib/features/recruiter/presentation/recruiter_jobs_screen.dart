@@ -149,7 +149,7 @@ class _RecruiterJobsScreenState extends State<RecruiterJobsScreen> {
     final confirmed = await confirmAction(
       context,
       title: 'Xác nhận xóa tin tuyển dụng',
-      message: 'Bạn có chắc chắn muốn đóng / xóa tin "${job.title}" không?',
+      message: 'Bạn có chắc chắn muốn xóa tin "${job.title}" không?',
       confirmLabel: 'Xóa tin',
       destructive: true,
     );
@@ -300,16 +300,6 @@ class _RecruiterJobsScreenState extends State<RecruiterJobsScreen> {
                 tooltip: 'Chỉnh sửa tin',
                 onPressed: () => _openCreateOrEdit(job: job),
               ),
-              IconButton(
-                key: Key('delete_recruiter_job_${job.id}'),
-                icon: Icon(
-                  Icons.delete_outline_rounded,
-                  size: 20,
-                  color: context.palette.danger.ink,
-                ),
-                tooltip: 'Đóng / Xóa tin',
-                onPressed: () => _confirmAndDeleteJob(job),
-              ),
             ],
           ],
         ),
@@ -346,16 +336,33 @@ class _RecruiterJobsScreenState extends State<RecruiterJobsScreen> {
               ),
             ),
             PopupMenuButton<String>(
+              key: Key('recruiter_job_menu_${job.id}'),
               tooltip: 'Quản lý ${job.title}',
-              onSelected: (path) =>
-                  context.push('/recruiter/jobs/${job.id}/$path'),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'team', child: Text('Nhóm tuyển dụng')),
-                PopupMenuItem(
+              onSelected: (path) => path == 'delete'
+                  ? _confirmAndDeleteJob(job)
+                  : context.push('/recruiter/jobs/${job.id}/$path'),
+              itemBuilder: (_) => [
+                const PopupMenuItem(
+                  value: 'team',
+                  child: Text('Nhóm tuyển dụng'),
+                ),
+                const PopupMenuItem(
                   value: 'stages',
                   child: Text('Quy trình tuyển dụng'),
                 ),
-                PopupMenuItem(value: 'activity', child: Text('Hoạt động')),
+                const PopupMenuItem(
+                  value: 'activity',
+                  child: Text('Hoạt động'),
+                ),
+                if (job.canManage)
+                  PopupMenuItem(
+                    key: Key('delete_recruiter_job_${job.id}'),
+                    value: 'delete',
+                    child: Text(
+                      'Xóa tin',
+                      style: TextStyle(color: context.palette.danger.ink),
+                    ),
+                  ),
               ],
             ),
           ],

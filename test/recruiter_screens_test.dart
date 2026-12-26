@@ -116,7 +116,7 @@ void main() {
         expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
 
         // Open candidate detail bottom sheet
-        await tester.tap(find.text('Xem hồ sơ Khoa Phạm'));
+        await tester.tap(find.text('Khoa Phạm'));
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('candidate_status')));
@@ -193,6 +193,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('UI/UX Designer'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('recruiter_job_menu_rec_job_1')));
+        await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const Key('delete_recruiter_job_rec_job_1')),
         );
@@ -214,7 +216,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Xem hồ sơ Khoa Phạm'));
+        await tester.tap(find.text('Khoa Phạm'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('candidate_status')));
         await tester.pumpAndSettle();
@@ -239,10 +241,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Đang chấm điểm AI...'), findsOneWidget);
+        expect(find.text('Đang chấm'), findsOneWidget);
         expect(find.textContaining('0%'), findsNothing);
 
-        await tester.tap(find.text('Xem hồ sơ Trần Thị Bình'));
+        await tester.tap(find.text('Trần Thị Bình'));
         await tester.pumpAndSettle();
         await tester.tap(
           find.byKey(const Key('open_candidate_cv_cand_pending')),

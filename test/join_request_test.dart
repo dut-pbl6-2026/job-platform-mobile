@@ -547,6 +547,7 @@ void main() {
 
       final loadMore = find.byKey(const Key('join_requests_load_more'));
       await tester.ensureVisible(loadMore);
+      await tester.pumpAndSettle();
       await tester.tap(loadMore);
       await tester.pumpAndSettle();
 

@@ -470,7 +470,6 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
           children: [
             _readOnlyRow(CompanyProfileStrings.addressLabel, company.address),
             _divider(),
-            _readOnlyRow(CompanyProfileStrings.logoUrlLabel, company.logoUrl),
             _divider(),
             _readOnlyRow(
               CompanyProfileStrings.descriptionLabel,
@@ -608,17 +607,6 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    TextFormField(
-                      key: const Key('company_profile_logo_field'),
-                      controller: _logoUrlController,
-                      keyboardType: TextInputType.url,
-                      validator: _validateHttpsUrl,
-                      decoration: const InputDecoration(
-                        labelText: CompanyProfileStrings.logoUrlLabel,
-                        hintText: CompanyProfileStrings.logoUrlHint,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
                     TextFormField(
                       key: const Key('company_profile_address_field'),
                       controller: _addressController,

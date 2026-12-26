@@ -223,23 +223,6 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                   hint: 'VD: Hải Châu, Đà Nẵng',
                 ),
                 _field(
-                  _avatarUrlController,
-                  'Ảnh đại diện (URL HTTPS)',
-                  hint: 'https://...',
-                  keyboardType: TextInputType.url,
-                  validator: (v) {
-                    final trimmed = v?.trim() ?? '';
-                    if (trimmed.isEmpty) return null;
-                    final uri = Uri.tryParse(trimmed);
-                    if (uri == null ||
-                        uri.scheme.toLowerCase() != 'https' ||
-                        uri.host.isEmpty) {
-                      return 'Vui lòng nhập liên kết ảnh https:// hợp lệ';
-                    }
-                    return null;
-                  },
-                ),
-                _field(
                   _summaryController,
                   'Giới thiệu bản thân',
                   hint: 'Kinh nghiệm, mục tiêu và định hướng nghề nghiệp',

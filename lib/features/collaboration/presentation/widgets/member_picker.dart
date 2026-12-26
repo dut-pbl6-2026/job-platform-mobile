@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/save_failure.dart';
+import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/state_view.dart';
 import '../../domain/models/collaboration_models.dart';
@@ -93,9 +95,19 @@ class _MemberPickerState extends State<_MemberPicker> {
                     member,
               ];
               if (members.isEmpty) {
-                return const StateView(
+                final router = GoRouter.maybeOf(context);
+                return StateView(
                   icon: Icons.person_search_outlined,
                   title: 'Không còn thành viên phù hợp',
+                  action: _query.isNotEmpty || router == null
+                      ? null
+                      : FilledButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            router.push(AppRoutes.recruiterInviteCodes);
+                          },
+                          child: const Text('Mời thành viên'),
+                        ),
                 );
               }
               return ListView.builder(

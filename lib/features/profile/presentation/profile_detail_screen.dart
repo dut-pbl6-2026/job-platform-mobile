@@ -367,8 +367,10 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
               gap,
               _shortcuts(),
             ],
-            gap,
-            _completion(profile),
+            if (profile.completionPercentage < 100) ...[
+              gap,
+              _completion(profile),
+            ],
             if (profile.summary?.isNotEmpty == true) ...[
               gap,
               SectionCard(

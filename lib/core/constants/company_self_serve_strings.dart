@@ -54,9 +54,7 @@ abstract final class CompanySignUpStrings {
 /// AUTH-01-15).
 abstract final class InviteCodeStrings {
   static const title = 'Mã mời đăng ký';
-  static const description =
-      'Cấp mã mời để đồng nghiệp đăng ký nhà tuyển dụng cho công ty. '
-      'Mỗi mã chỉ dùng được một lần, cho đúng email đã cấp, và hết hạn sau 7 ngày.';
+  static const description = 'Một mã cho một email · dùng một lần · 7 ngày';
   static const emailLabel = 'Email người được mời';
   static const emailHint = 'ten@congty.vn';
   static const emailRequired = 'Vui lòng nhập email người được mời';
@@ -65,9 +63,7 @@ abstract final class InviteCodeStrings {
   static const issuedTitle = 'Mã mời mới';
   static const copy = 'Sao chép mã';
   static const copied = 'Đã sao chép mã mời';
-  static const showOnce =
-      'Mã chỉ hiển thị một lần. Hãy sao chép và gửi cho đúng người sở hữu '
-      'email ở trên; sau khi rời màn hình bạn không xem lại được mã này.';
+  static const showOnce = 'Mã chỉ hiển thị một lần, hãy sao chép ngay.';
   static const noCompany =
       'Tài khoản của bạn chưa gắn với công ty nên chưa tạo được mã mời.';
   static const expiresPrefix = 'Hết hạn ngày';
@@ -81,9 +77,6 @@ abstract final class InviteCodeStrings {
 /// requester watching the status (AUTH-01-12 to AUTH-01-14).
 abstract final class JoinRequestStrings {
   static const adminTitle = 'Yêu cầu tham gia công ty';
-  static const adminDescription =
-      'Duyệt hoặc từ chối những người dùng email công ty đăng ký tham gia '
-      'công ty của bạn.';
   static const adminEmpty = 'Chưa có yêu cầu tham gia nào.';
   static const approve = 'Duyệt';
   static const reject = 'Từ chối';

@@ -66,10 +66,9 @@ void main() {
         expect(find.text('Hồ sơ ứng viên'), findsOneWidget);
         expect(find.text('Khoa Phạm'), findsOneWidget);
         expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
-        expect(find.text('Xem hồ sơ Khoa Phạm'), findsOneWidget);
 
         // Open detail modal
-        await tester.tap(find.text('Xem hồ sơ Khoa Phạm'));
+        await tester.tap(find.text('Khoa Phạm'));
         await tester.pumpAndSettle();
 
         await tester.tap(find.byKey(const Key('candidate_status')));

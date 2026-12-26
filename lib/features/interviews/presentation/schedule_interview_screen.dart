@@ -148,6 +148,8 @@ class _ScheduleInterviewScreenState extends State<ScheduleInterviewScreen> {
     }
   }
 
+  bool _showNotes = false;
+
   bool get _isDirty {
     final existing = widget.existing;
     final date = existing?.startsAtUtc?.toLocal();
@@ -200,42 +202,50 @@ class _ScheduleInterviewScreenState extends State<ScheduleInterviewScreen> {
                   key: const Key('schedule_time'),
                   onPressed: _pickTime,
                   icon: const Icon(Icons.schedule_rounded, size: 18),
-                  label: Text(_time?.format(context) ?? 'Chọn giờ'),
+                  label: Text(
+                    _time == null
+                        ? 'Chọn giờ'
+                        : '${_time!.format(context)} '
+                              '${gmtLabel(_date ?? DateTime.now())}',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpace.xs),
-          Text(
-            'Theo ${timeZoneLabel(_date ?? DateTime.now())}',
-            style: context.text.bodySmall,
-          ),
           gap,
-          Text('Thời lượng', style: context.text.titleSmall),
-          Wrap(
-            spacing: AppSpace.sm,
-            children: [
-              for (final minutes in {30, 45, 60, 90, _duration})
-                ChoiceChip(
-                  label: Text('$minutes phút'),
-                  selected: _duration == minutes,
-                  onSelected: (_) => setState(() => _duration = minutes),
-                ),
+          Text('Thời lượng (phút)', style: context.text.titleSmall),
+          const SizedBox(height: AppSpace.xs),
+          SegmentedButton<int>(
+            showSelectedIcon: false,
+            segments: [
+              for (final minutes in {
+                30,
+                45,
+                60,
+                90,
+                _duration,
+              }.toList()..sort())
+                ButtonSegment(value: minutes, label: Text('$minutes')),
             ],
+            selected: {_duration},
+            onSelectionChanged: (v) => setState(() => _duration = v.first),
           ),
           gap,
           if (!moving) ...[
             Text('Hình thức', style: context.text.titleSmall),
-            Wrap(
-              spacing: AppSpace.sm,
-              children: [
+            const SizedBox(height: AppSpace.xs),
+            SegmentedButton<String>(
+              showSelectedIcon: false,
+              segments: [
                 for (final mode in interviewModeLabels.entries)
-                  ChoiceChip(
-                    label: Text(mode.value),
-                    selected: _mode == mode.key,
-                    onSelected: (_) => setState(() => _mode = mode.key),
+                  ButtonSegment(
+                    value: mode.key,
+                    label: Text(mode.value, textAlign: TextAlign.center),
                   ),
               ],
+              selected: {_mode},
+              onSelectionChanged: (v) => setState(() => _mode = v.first),
             ),
             gap,
             TextField(
@@ -245,16 +255,26 @@ class _ScheduleInterviewScreenState extends State<ScheduleInterviewScreen> {
                 labelText: 'Địa điểm hoặc liên kết họp',
               ),
             ),
-            TextField(
-              controller: _notes,
-              minLines: 3,
-              maxLines: 6,
-              maxLength: 1000,
-              decoration: const InputDecoration(
-                labelText: 'Ghi chú gửi ứng viên',
-                alignLabelWithHint: true,
+            if (_showNotes || _notes.text.isNotEmpty)
+              TextField(
+                controller: _notes,
+                minLines: 2,
+                maxLines: 5,
+                maxLength: 1000,
+                decoration: const InputDecoration(
+                  labelText: 'Ghi chú gửi ứng viên',
+                  alignLabelWithHint: true,
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _showNotes = true),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Ghi chú cho ứng viên'),
+                ),
               ),
-            ),
           ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

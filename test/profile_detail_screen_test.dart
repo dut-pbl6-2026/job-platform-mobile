@@ -64,8 +64,8 @@ void main() {
         findsOneWidget,
       );
 
-      // Verify Completion card
-      expect(find.text('Độ hoàn thiện hồ sơ'), findsOneWidget);
+      // A complete profile has nothing left to nag about.
+      expect(find.text('Độ hoàn thiện hồ sơ'), findsNothing);
 
       // Verify Sections
       expect(find.textContaining('Kỹ năng chuyên môn'), findsOneWidget);

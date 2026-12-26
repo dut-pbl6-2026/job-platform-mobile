@@ -986,38 +986,6 @@ class _SearchScreenState extends State<SearchScreen> {
               _buildLocationActionChip('TP Hải Phòng', 'Hải Phòng'),
             ],
           ),
-          const SizedBox(height: 24),
-
-          // 4. Tip Banner
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: context.palette.info.soft,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: context.palette.info.line),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.lightbulb_outline_rounded,
-                  color: context.palette.accent,
-                  size: 20,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Mẹo tìm việc: Kết hợp từ khóa công việc với trường địa điểm phía trên hoặc áp dụng bộ lọc mức lương để tìm kiếm cơ hội nhanh nhất.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: context.palette.accent,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

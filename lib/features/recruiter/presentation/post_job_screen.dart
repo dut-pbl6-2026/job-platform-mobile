@@ -369,7 +369,7 @@ class _PostJobScreenState extends State<PostJobScreen> {
     _buildField(
       label: 'Mức lương & Tiền tệ',
       controller: _salaryController,
-      hint: '15.000.000 – 25.000.000 ₫ hoặc Thỏa thuận',
+      hint: '15.000.000 – 25.000.000 ₫',
       validator: (v) {
         final trimmed = v?.trim() ?? '';
         if (trimmed.isEmpty) return 'Vui lòng nhập mức lương';
