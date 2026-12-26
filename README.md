@@ -38,4 +38,4 @@ Release builds also need a signing key: set `ANDROID_KEYSTORE_PATH`, `ANDROID_KE
 
 - Full stack: [job-platform-infra](https://github.com/dut-pbl6-2026/job-platform-infra#readme)
 - Specification: [job-platform-docs](https://github.com/dut-pbl6-2026/job-platform-docs)
-- Conventions: `AGENTS.md`; release build report: `docs/release-build-test.md`
+- Conventions: `AGENTS.md`

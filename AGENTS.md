@@ -148,7 +148,6 @@ flutter test --coverage
 ### 6.3 Release signing
 - Release packaging reads `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` from the environment, or `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`, gitignored) as a fallback.
 - If any value is missing, `android/app/build.gradle.kts` fails the release `assemble`/`bundle` task before producing an artifact and lists the missing names. It never falls back to the debug key; debug builds need none of these values.
-- The release build and compatibility report is `docs/release-build-test.md`.
 
 ---
 
