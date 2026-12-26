@@ -86,6 +86,36 @@ class _RecruiterJobsScreenState extends State<RecruiterJobsScreen> {
     }
   }
 
+  bool _visible = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The tab stays alive: catch up on what changed while it was away.
+    final visible = TickerMode.of(context);
+    if (visible && !_visible) _refreshQuietly();
+    _visible = visible;
+  }
+
+  /// Keeps the current list on screen, and on failure. Skipped once more pages
+  /// are loaded, so the scroll position survives.
+  Future<void> _refreshQuietly() async {
+    if (_isLoading || _currentPage != 1) return;
+    try {
+      final list = await _repository.getMyJobs(
+        status: _selectedStatus,
+        page: 1,
+        pageSize: _pageSize,
+      );
+      if (!mounted || _currentPage != 1) return;
+      setState(() {
+        _jobs = list;
+        _hasMore = list.length >= _pageSize;
+        _errorMessage = null;
+      });
+    } catch (_) {}
+  }
+
   Future<void> _loadMore() async {
     if (_isLoadingMore || !_hasMore) return;
     setState(() {

@@ -74,11 +74,9 @@ Widget candidateView() => MaterialApp(
   ),
 );
 
+/// The primary action is only there when an invite would be accepted.
 bool _canSchedule(WidgetTester tester) =>
-    tester
-        .widget<FilledButton>(find.byKey(const Key('candidate_schedule')))
-        .onPressed !=
-    null;
+    find.byKey(const Key('candidate_schedule')).evaluate().isNotEmpty;
 
 void main() {
   testWidgets('a removed job shows our explanation, not the system note', (
@@ -99,7 +97,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Tin tuyển dụng đã bị gỡ'), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNothing);
+    expect(
+      tester
+          .widget<OutlinedButton>(find.byKey(const Key('candidate_status')))
+          .onPressed,
+      isNull,
+    );
     expect(_canSchedule(tester), isFalse);
   });
 

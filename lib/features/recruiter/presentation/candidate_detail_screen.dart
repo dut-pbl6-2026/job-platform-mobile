@@ -35,6 +35,7 @@ import '../domain/models/recruiter_task.dart';
 import '../domain/repositories/pipeline_stage_repository.dart';
 import '../domain/repositories/recruiter_repository.dart';
 import '../domain/repositories/recruiter_task_repository.dart';
+import 'hiring_stages_screen.dart';
 import 'widgets/task_card.dart';
 
 /// One candidate's application: status, stage, people, interviews, notes, tasks
@@ -270,8 +271,65 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
     }
   }
 
+  /// The server's allowed transitions, one sheet away from the primary action.
+  Future<void> _changeStatus() async {
+    final allowed = _detail?.nextStatuses
+        ?.map((s) => applicationStatusLabels[s] ?? s)
+        .toSet();
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              child: Text('Đổi trạng thái', style: context.text.titleLarge),
+            ),
+            for (final status in _statuses)
+              if (status == _status ||
+                  allowed == null ||
+                  allowed.contains(status))
+                ListTile(
+                  key: Key('status_option_$status'),
+                  selected: status == _status,
+                  title: Text(
+                    status,
+                    style: status == 'Từ chối'
+                        ? TextStyle(color: context.palette.danger.ink)
+                        : null,
+                  ),
+                  trailing: status == _status
+                      ? const Icon(Icons.check_rounded)
+                      : null,
+                  onTap: () => Navigator.of(context).pop(status),
+                ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == _status || !mounted) return;
+    await _updateStatus(picked);
+  }
+
+  Future<void> _openStages() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => HiringStagesScreen(
+          jobId: widget.candidate.jobId,
+          repository: _stageRepository,
+        ),
+      ),
+    );
+    await _loadDetail();
+  }
+
   Future<void> _moveStage() async {
     final current = _detail?.pipelineStageId;
+    // An empty id means "set up the process first".
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -288,8 +346,16 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
                 style: context.text.titleLarge,
               ),
             ),
-            if (_stages.isEmpty)
+            if (_stages.isEmpty) ...[
               const ListTile(title: Text('Tin này chưa có giai đoạn nào.')),
+              Padding(
+                padding: const EdgeInsets.all(AppSpace.lg),
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(''),
+                  child: const Text('Thiết lập quy trình'),
+                ),
+              ),
+            ],
             for (final stage in _stages)
               ListTile(
                 title: Text(stage.name),
@@ -303,6 +369,7 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
       ),
     );
     if (picked == null || picked == current || !mounted) return;
+    if (picked.isEmpty) return _openStages();
     try {
       await _collaboration.moveStage(_id, picked, current);
       if (mounted) showAppSnack(context, 'Đã chuyển giai đoạn.');
@@ -383,44 +450,40 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
             ActivityList(repository: _collaboration, applicationId: _id),
           ],
         ),
-        bottomNavigationBar: BottomActionBar(
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  key: const Key('candidate_move_stage'),
-                  onPressed: _detail == null || _status == 'Đã hủy'
-                      ? null
-                      : _moveStage,
-                  child: const Text(
-                    'Chuyển giai đoạn',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpace.md),
-              Expanded(
-                child: FilledButton(
-                  key: const Key('candidate_schedule'),
-                  onPressed: _interviewable.contains(_status)
-                      ? _schedule
-                      : null,
-                  child: const Text('Đặt lịch', textAlign: TextAlign.center),
-                ),
-              ),
-            ],
+        bottomNavigationBar: BottomActionBar(child: _actions()),
+      ),
+    );
+  }
+
+  /// Scheduling is the one primary action; the status sheet sits beside it.
+  Widget _actions() {
+    final canSchedule = _interviewable.contains(_status);
+    final status = OutlinedButton(
+      key: const Key('candidate_status'),
+      onPressed: _updating || _status == 'Đã hủy' ? null : _changeStatus,
+      child: _updating
+          ? const ButtonSpinner()
+          : const Text('Đổi trạng thái', textAlign: TextAlign.center),
+    );
+    if (!canSchedule) return SizedBox(width: double.infinity, child: status);
+    return Row(
+      children: [
+        Expanded(child: status),
+        const SizedBox(width: AppSpace.md),
+        Expanded(
+          child: FilledButton(
+            key: const Key('candidate_schedule'),
+            onPressed: _schedule,
+            child: const Text('Đặt lịch', textAlign: TextAlign.center),
           ),
         ),
-      ),
+      ],
     );
   }
 
   Widget _overview() {
     final candidate = widget.candidate;
     final detail = _detail;
-    final allowed = detail?.nextStatuses
-        ?.map((s) => applicationStatusLabels[s] ?? s)
-        .toSet();
     String? stage;
     for (final item in _stages) {
       if (item.id == detail?.pipelineStageId) stage = item.name;
@@ -467,47 +530,19 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
           ),
         ),
         gap,
-        SectionCard(
-          title: 'Cập nhật trạng thái ứng tuyển:',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (_status == 'Đã hủy')
-                const Text(
-                  'Tin tuyển dụng đã bị gỡ nên hồ sơ này được hủy. Không thể đổi trạng thái hay mời phỏng vấn.',
-                )
-              else ...[
-                Wrap(
-                  spacing: AppSpace.sm,
-                  children: [
-                    for (final status in _statuses)
-                      ChoiceChip(
-                        label: Text(status),
-                        selected: _status == status,
-                        onSelected:
-                            _updating ||
-                                (allowed != null &&
-                                    status != _status &&
-                                    !allowed.contains(status))
-                            ? null
-                            : (selected) {
-                                if (selected && status != _status) {
-                                  _updateStatus(status);
-                                }
-                              },
-                      ),
-                  ],
-                ),
-                if (!_interviewable.contains(_status))
-                  Text(
-                    'Hồ sơ đã có kết quả nên không thể mời phỏng vấn.',
-                    style: context.text.bodySmall,
-                  ),
-              ],
-            ],
+        if (_status == 'Đã hủy') ...[
+          const ErrorNote(
+            'Tin tuyển dụng đã bị gỡ nên hồ sơ này được hủy. Không thể đổi '
+            'trạng thái hay mời phỏng vấn.',
           ),
-        ),
-        gap,
+          gap,
+        ] else if (!_interviewable.contains(_status)) ...[
+          Text(
+            'Hồ sơ đã có kết quả nên không thể mời phỏng vấn.',
+            style: context.text.bodySmall,
+          ),
+          gap,
+        ],
         if (_detailError != null) ...[
           ErrorNote(
             _detailError!,
@@ -521,6 +556,11 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
         if (detail != null) ...[
           SectionCard(
             title: 'Giai đoạn tuyển dụng',
+            trailing: TextButton(
+              key: const Key('candidate_move_stage'),
+              onPressed: _status == 'Đã hủy' ? null : _moveStage,
+              child: const Text('Chuyển'),
+            ),
             child: Text(
               stage ?? 'Chưa xếp giai đoạn',
               style: context.text.bodyMedium,

@@ -450,7 +450,11 @@ class PushNotificationService {
       debugPrint('Navigating to notification route: $route');
     }
     try {
-      AppRouter.router.push(route);
+      // A tab is switched to; stacking a second copy of the shell is not.
+      final path = Uri.parse(route).path;
+      AppRoutes.tabRoutes.contains(path)
+          ? AppRouter.router.go(route)
+          : AppRouter.router.push(route);
     } catch (e) {
       if (kDebugMode) {
         debugPrint('Navigation error from notification: $e');

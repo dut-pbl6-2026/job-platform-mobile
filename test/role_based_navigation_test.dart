@@ -506,7 +506,8 @@ void main() {
 
   group('Candidate destination mapping', () {
     // Shell branch order from AppRouter's StatefulShellRoute:
-    // 0 = Trang chủ (home), 1 = Việc làm (jobs).
+    // 0 = home, 1 = search (and job browsing), 2 = applications,
+    // 3 = recruiter jobs.
     final candidate = MainNavigationScreen.getDestinationsForRole(
       UserRole.user,
     );
@@ -529,12 +530,10 @@ void main() {
       expect(byLabel('Ứng tuyển').routePath, AppRoutes.applications);
     });
 
-    test('Ứng tuyển is not mapped to a shell branch', () {
-      expect(byLabel('Ứng tuyển').branchIndex, isNull);
-    });
-
-    test('Tìm kiếm is not mapped to the Việc làm branch', () {
-      expect(byLabel('Tìm kiếm').branchIndex, isNull);
+    test('every candidate tab is its own persistent shell branch', () {
+      expect(byLabel('Trang chủ').branchIndex, 0);
+      expect(byLabel('Tìm kiếm').branchIndex, 1);
+      expect(byLabel('Ứng tuyển').branchIndex, 2);
     });
 
     testWidgets(

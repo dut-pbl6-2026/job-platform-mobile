@@ -37,67 +37,55 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify screen title and prototype banner
-      expect(find.text('Đăng / sửa tin tuyển dụng'), findsOneWidget);
+      expect(find.text('Đăng tin tuyển dụng'), findsOneWidget);
       expect(find.textContaining('Bản thử nghiệm (Beta)'), findsOneWidget);
 
-      // Verify fields start empty (no hardcoded prefilled values)
-      final textFields = find.byType(TextFormField);
-      expect(textFields, findsWidgets);
+      final next = find.byKey(const Key('post_job_primary'));
+      Future<void> advance() async {
+        await tester.tap(next);
+        await tester.pumpAndSettle();
+      }
 
-      // Try submitting empty form -> triggers validation errors
-      final submitButton = find.text('Xem trước & Xuất bản tin');
-      await tester.ensureVisible(submitButton);
-      await tester.tap(submitButton);
-      await tester.pumpAndSettle();
-
+      // Each step validates its own fields, which start empty.
+      await advance();
       expect(find.text('Vui lòng nhập tiêu đề'), findsOneWidget);
       expect(find.text('Vui lòng nhập địa điểm'), findsOneWidget);
-      expect(find.text('Vui lòng nhập mức lương'), findsOneWidget);
-      expect(find.text('Vui lòng nhập mô tả'), findsOneWidget);
-      expect(find.text('Vui lòng chọn cấp độ'), findsOneWidget);
-
-      // Fill in valid data
-      final titleField = find.byType(TextFormField).at(0);
-      await tester.ensureVisible(titleField);
-      await tester.enterText(titleField, 'Flutter Lead Developer');
-
-      final locField = find.byType(TextFormField).at(1);
-      await tester.ensureVisible(locField);
-      await tester.enterText(locField, 'FPT Software · Đà Nẵng');
-
-      final salField = find.byType(TextFormField).at(2);
-      await tester.ensureVisible(salField);
-      await tester.enterText(salField, '30.000.000 – 45.000.000 ₫');
-
-      final descField = find.byType(TextFormField).at(3);
-      await tester.ensureVisible(descField);
       await tester.enterText(
-        descField,
-        'Xây dựng ứng dụng Flutter kiến trúc Clean Architecture.',
+        find.byType(TextFormField).at(0),
+        'Flutter Lead Developer',
       );
-      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).at(1),
+        'FPT Software · Đà Nẵng',
+      );
+      await advance();
 
+      await advance();
+      expect(find.text('Vui lòng nhập mức lương'), findsOneWidget);
       // Experience level has no default and must be chosen
-      await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+      expect(find.text('Vui lòng chọn cấp độ'), findsOneWidget);
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Trung cấp (Mid)').last);
       await tester.pumpAndSettle();
-
-      // Submit form
-      await tester.ensureVisible(submitButton);
-      await tester.tap(submitButton);
-      await tester.pumpAndSettle();
-
-      // Confirm dialog appears
-      expect(find.text('Xác nhận đăng tin'), findsOneWidget);
-      expect(
-        find.textContaining('Tin tuyển dụng "Flutter Lead Developer"'),
-        findsOneWidget,
+      await tester.enterText(
+        find.byType(TextFormField),
+        '30.000.000 – 45.000.000 ₫',
       );
+      await advance();
 
-      // Tap 'Xuất bản' button in dialog
-      final publishButton = find.text('Xuất bản');
-      await tester.tap(publishButton);
+      await advance();
+      expect(find.text('Vui lòng nhập mô tả'), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextFormField).at(0),
+        'Xây dựng ứng dụng Flutter kiến trúc Clean Architecture.',
+      );
+      await advance();
+
+      // The preview shows what was typed before anything is published.
+      expect(find.text('Flutter Lead Developer'), findsOneWidget);
+      expect(find.text('30.000.000 – 45.000.000 ₫'), findsOneWidget);
+      await tester.tap(find.text('Xuất bản'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pumpAndSettle();
@@ -131,11 +119,11 @@ void main() {
         await tester.tap(find.text('Xem hồ sơ Khoa Phạm'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Cập nhật trạng thái ứng tuyển:'), findsOneWidget);
-        expect(find.widgetWithText(ChoiceChip, 'Được nhận'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('candidate_status')));
+        await tester.pumpAndSettle();
 
         // Update status to 'Được nhận'
-        await tester.tap(find.widgetWithText(ChoiceChip, 'Được nhận'));
+        await tester.tap(find.byKey(const Key('status_option_Được nhận')));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('confirm_status')));
         await tester.pump();
@@ -228,7 +216,9 @@ void main() {
 
         await tester.tap(find.text('Xem hồ sơ Khoa Phạm'));
         await tester.pumpAndSettle();
-        expect(find.widgetWithText(ChoiceChip, 'Phù hợp'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('candidate_status')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('status_option_Phù hợp')), findsOneWidget);
       },
     );
 

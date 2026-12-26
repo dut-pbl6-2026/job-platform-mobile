@@ -36,6 +36,9 @@ class JobFilterBottomSheet extends StatefulWidget {
 }
 
 class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
+  /// The one section showing its controls; the rest are one-line rows.
+  String? _openSection;
+
   // Location state
   int _locationTab = 0; // 0 = Domestic, 1 = Japan
   String _selectedDomesticRegion = 'Tất cả';
@@ -402,8 +405,6 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       _selectedCategoryName != 'Tất cả ngành nghề',
                   child: _buildCategorySection(),
                 ),
-                const SizedBox(height: 14),
-
                 _buildSectionCard(
                   title: 'Địa điểm làm việc',
                   icon: Icons.location_on_outlined,
@@ -417,18 +418,13 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       _selectedInternationalRegion != null,
                   child: _buildLocationSection(),
                 ),
-                const SizedBox(height: 14),
-
                 _buildSectionCard(
                   title: 'Mức lương (VNĐ)',
                   icon: Icons.monetization_on_outlined,
                   subtitle: _getSalarySubtitle(),
                   isFiltered: _isSalaryFiltered,
-                  trailing: _buildCardBadge(_getSalaryBadgeText()),
                   child: _buildSalarySection(),
                 ),
-                const SizedBox(height: 14),
-
                 _buildSectionCard(
                   title: 'Hình thức & Nơi làm việc',
                   icon: Icons.work_outline_rounded,
@@ -438,18 +434,13 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
                       _selectedWorkplaceTypeId != null,
                   child: _buildJobTypeAndWorkplaceSection(),
                 ),
-                const SizedBox(height: 14),
-
                 _buildSectionCard(
                   title: 'Kinh nghiệm làm việc',
                   icon: Icons.timeline_rounded,
                   subtitle: _getExperienceSubtitle(),
                   isFiltered: _isExpFiltered,
-                  trailing: _buildCardBadge(_getExperienceBadgeText()),
                   child: _buildExperienceSection(),
                 ),
-                const SizedBox(height: 14),
-
                 _buildSectionCard(
                   title: 'Kỹ năng chuyên môn',
                   icon: Icons.stars_rounded,
@@ -525,76 +516,79 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     );
   }
 
-  // --- Badge widget on card header ---
-  Widget _buildCardBadge(String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: context.palette.info.soft,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: context.palette.info.line, width: 0.8),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
-          color: context.palette.accent,
-        ),
-      ),
-    );
-  }
-
-  // --- Reusable Section Card Container with Dynamic Summary ---
+  /// A collapsed row (title and current value) that opens its controls in place.
   Widget _buildSectionCard({
     required String title,
     required IconData icon,
     required String subtitle,
     required bool isFiltered,
-    Widget? trailing,
     required Widget child,
   }) {
+    final open = _openSection == title;
     return Container(
+      margin: const EdgeInsets.only(bottom: AppSpace.sm),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: context.palette.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.panel),
         border: Border.all(color: context.palette.rule),
       ),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 18, color: context.palette.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: context.palette.ink,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              button: true,
+              expanded: open,
+              child: InkWell(
+                onTap: () => setState(() => _openSection = open ? null : title),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 20, color: context.palette.accent),
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: context.text.titleSmall),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.bodySmall?.copyWith(
+                                fontWeight: isFiltered ? FontWeight.w600 : null,
+                                color: isFiltered
+                                    ? context.palette.accent
+                                    : context.palette.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        open
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                        color: context.palette.muted,
+                      ),
+                    ],
                   ),
                 ),
               ),
-              ?trailing,
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            subtitle,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: isFiltered ? FontWeight.w600 : FontWeight.normal,
-              color: isFiltered
-                  ? context.palette.accent
-                  : context.palette.muted,
             ),
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
+            if (open)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                child: child,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1058,14 +1052,6 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     return '$minStr - $maxStr VNĐ${_includeNegotiable ? ' (+ Thỏa thuận)' : ''}';
   }
 
-  String _getSalaryBadgeText() {
-    final minSal = _salaryRange.start.round();
-    final maxSal = _salaryRange.end.round();
-    if (minSal == 0 && maxSal == 100) return 'Tất cả';
-    final maxText = maxSal == 100 ? '100+tr' : '${maxSal}tr';
-    return '${minSal}tr - $maxText';
-  }
-
   Widget _buildSalarySection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1378,14 +1364,6 @@ class _JobFilterBottomSheetState extends State<JobFilterBottomSheet> {
     final maxText = maxExp == 10 ? '10+ năm' : '$maxExp năm';
     if (minExp == maxExp) return 'Yêu cầu đúng $maxText';
     return 'Từ $minText đến $maxText';
-  }
-
-  String _getExperienceBadgeText() {
-    final minExp = _expRange.start.round();
-    final maxExp = _expRange.end.round();
-    if (minExp == 0 && maxExp == 10) return 'Tất cả';
-    final maxStr = maxExp == 10 ? '10+' : '$maxExp';
-    return '$minExp - $maxStr năm';
   }
 
   Widget _buildExperienceSection() {

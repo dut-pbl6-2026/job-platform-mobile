@@ -100,6 +100,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.tap(find.text('Mức lương (VNĐ)'));
+        await tester.pumpAndSettle();
 
         // 4 quick salary presets
         expect(find.text('10 - 25tr'), findsOneWidget);
@@ -133,6 +135,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Kinh nghiệm làm việc'));
+      await tester.pumpAndSettle();
 
       // Quick experience level presets
       expect(find.text('Fresher (0-1 năm)'), findsOneWidget);
@@ -157,6 +161,8 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Địa điểm làm việc'));
       await tester.pumpAndSettle();
 
       // Find "+ Xem thêm" chip
@@ -192,6 +198,8 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kỹ năng chuyên môn'));
       await tester.pumpAndSettle();
 
       // Scroll to skills section if needed

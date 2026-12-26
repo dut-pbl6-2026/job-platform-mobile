@@ -213,6 +213,6 @@ class _RecruiterDashboardScreenState extends State<RecruiterDashboardScreen> {
     leading: Icon(icon, color: context.palette.accent),
     title: Text(title, style: context.text.titleSmall),
     trailing: Icon(Icons.chevron_right_rounded, color: context.palette.muted),
-    onTap: () => context.push(route),
+    onTap: () => AppRoutes.open(context, route),
   );
 }
