@@ -39,6 +39,7 @@ class _ApplicationHistoryScreenState extends State<ApplicationHistoryScreen> {
     ApplicationStatus.shortlisted,
     ApplicationStatus.accepted,
     ApplicationStatus.rejected,
+    ApplicationStatus.cancelled,
   ];
 
   @override

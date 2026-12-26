@@ -69,6 +69,9 @@ class CandidateDetailScreen extends StatefulWidget {
 
 const _statuses = ['Chờ xem', 'Đã xem', 'Phù hợp', 'Được nhận', 'Từ chối'];
 
+/// The server only accepts an invite while the application is still undecided.
+const _interviewable = {'Chờ xem', 'Đã xem', 'Phù hợp'};
+
 class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
   late final bool _mock = widget.repository.isMock;
   late final ICollaborationRepository _collaboration =
@@ -201,6 +204,8 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
         widget.onStatusChanged?.call(status);
         message = 'Đã cập nhật trạng thái ứng viên thành: $status';
         await _loadDetail();
+        // Rejecting a candidate also calls off their upcoming interviews.
+        await _loadInterviews();
       } else {
         message = 'Không thể cập nhật trạng thái ứng viên. Vui lòng thử lại.';
       }
@@ -369,7 +374,9 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
               Expanded(
                 child: OutlinedButton(
                   key: const Key('candidate_move_stage'),
-                  onPressed: _detail == null ? null : _moveStage,
+                  onPressed: _detail == null || _status == 'Đã hủy'
+                      ? null
+                      : _moveStage,
                   child: const Text(
                     'Chuyển giai đoạn',
                     textAlign: TextAlign.center,
@@ -380,7 +387,9 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
               Expanded(
                 child: FilledButton(
                   key: const Key('candidate_schedule'),
-                  onPressed: _schedule,
+                  onPressed: _interviewable.contains(_status)
+                      ? _schedule
+                      : null,
                   child: const Text('Đặt lịch', textAlign: TextAlign.center),
                 ),
               ),
@@ -445,25 +454,41 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
         gap,
         SectionCard(
           title: 'Cập nhật trạng thái ứng tuyển:',
-          child: Wrap(
-            spacing: AppSpace.sm,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final status in _statuses)
-                ChoiceChip(
-                  label: Text(status),
-                  selected: _status == status,
-                  onSelected:
-                      _updating ||
-                          (allowed != null &&
-                              status != _status &&
-                              !allowed.contains(status))
-                      ? null
-                      : (selected) {
-                          if (selected && status != _status) {
-                            _updateStatus(status);
-                          }
-                        },
+              if (_status == 'Đã hủy')
+                const Text(
+                  'Tin tuyển dụng đã bị gỡ nên hồ sơ này được hủy. Không thể đổi trạng thái hay mời phỏng vấn.',
+                )
+              else ...[
+                Wrap(
+                  spacing: AppSpace.sm,
+                  children: [
+                    for (final status in _statuses)
+                      ChoiceChip(
+                        label: Text(status),
+                        selected: _status == status,
+                        onSelected:
+                            _updating ||
+                                (allowed != null &&
+                                    status != _status &&
+                                    !allowed.contains(status))
+                            ? null
+                            : (selected) {
+                                if (selected && status != _status) {
+                                  _updateStatus(status);
+                                }
+                              },
+                      ),
+                  ],
                 ),
+                if (!_interviewable.contains(_status))
+                  Text(
+                    'Hồ sơ đã có kết quả nên không thể mời phỏng vấn.',
+                    style: context.text.bodySmall,
+                  ),
+              ],
             ],
           ),
         ),

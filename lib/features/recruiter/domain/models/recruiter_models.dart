@@ -103,6 +103,9 @@ class CandidateApplication {
       case 'rejected':
       case 'từ chối':
         return 'Từ chối';
+      case 'cancelled':
+      case 'đã hủy':
+        return 'Đã hủy';
       default:
         return raw;
     }

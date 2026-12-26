@@ -17,6 +17,7 @@ Future<T> collaborationCall<T>(
   Future<T> Function() request, {
   required String fallback,
   Map<int, String> messages = const {},
+  Map<String, String> codes = const {},
 }) async {
   try {
     return await request();
@@ -25,6 +26,7 @@ Future<T> collaborationCall<T>(
       e,
       fallback: fallback,
       messages: {...collaborationMessages, ...messages},
+      codes: codes,
     );
   }
 }

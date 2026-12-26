@@ -11,12 +11,14 @@ class SaveFailure implements Exception {
   final Map<String, String> fields;
   final int? statusCode;
 
+  /// [codes] overrides the copy for the server's `errorCode`, then
   /// [messages] overrides the copy for a status code. A `409` without one shows
   /// the server's `message`; ProblemDetails text is never shown.
   factory SaveFailure.fromDio(
     DioException e, {
     required String fallback,
     Map<int, String> messages = const {},
+    Map<String, String> codes = const {},
   }) {
     final status = e.response?.statusCode;
     final data = e.response?.data;
@@ -29,6 +31,7 @@ class SaveFailure implements Exception {
     }
     final serverMessage = data is Map ? data['message']?.toString() : null;
     final message =
+        codes[data is Map ? data['errorCode'] : null] ??
         messages[status] ??
         switch (status) {
           403 => 'Bạn không có quyền thực hiện thao tác này.',

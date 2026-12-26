@@ -28,6 +28,7 @@ const applicationStatusLabels = {
   'Shortlisted': 'Phù hợp',
   'Accepted': 'Được nhận',
   'Rejected': 'Từ chối',
+  'Cancelled': 'Đã hủy',
 };
 
 AppTone taskStatusTone(String status) => switch (status) {
@@ -43,6 +44,7 @@ AppTone applicationStatusTone(String status) =>
       'Được nhận' || 'Phù hợp' => AppTone.success,
       'Đã xem' => AppTone.info,
       'Từ chối' => AppTone.danger,
+      'Đã hủy' => AppTone.neutral,
       _ => AppTone.warning,
     };
 
