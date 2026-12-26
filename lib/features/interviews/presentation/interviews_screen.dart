@@ -114,10 +114,7 @@ class _InterviewsScreenState extends State<InterviewsScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpace.lg),
       children: [
-        Text(
-          'Thời gian theo ${timeZoneLabel(now)}',
-          style: context.text.bodySmall,
-        ),
+        Text(timeZoneLabel(now), style: context.text.bodySmall),
         for (final (title, items) in [
           ('Sắp tới', upcoming),
           ('Đã hủy', cancelled),

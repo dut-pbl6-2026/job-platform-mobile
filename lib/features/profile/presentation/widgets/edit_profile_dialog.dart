@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/format_utils.dart';
 import '../../../../core/widgets/app_parts.dart';
+import '../../../../core/widgets/flow_parts.dart';
 import '../../domain/models/profile_model.dart';
 
 /// Modal dialog for editing personal information (PROFILE-01-01)
@@ -29,6 +30,33 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   late final TextEditingController _avatarUrlController;
   late final TextEditingController _summaryController;
   DateTime? _dateOfBirth;
+  bool _submitted = false;
+
+  List<TextEditingController> get _controllers => [
+    _nameController,
+    _headlineController,
+    _phoneController,
+    _addressController,
+    _avatarUrlController,
+    _summaryController,
+  ];
+
+  bool get _isDirty {
+    final p = widget.profile;
+    final initial = [
+      p.fullName,
+      p.headline ?? '',
+      p.phone ?? '',
+      p.address ?? '',
+      p.avatarUrl ?? '',
+      p.summary ?? '',
+    ];
+    final current = _controllers;
+    for (var i = 0; i < initial.length; i++) {
+      if (current[i].text != initial[i]) return true;
+    }
+    return _dateOfBirth != p.dateOfBirth;
+  }
 
   @override
   void initState() {
@@ -75,6 +103,7 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   }
 
   void _handleSave() {
+    setState(() => _submitted = true);
     if (_formKey.currentState?.validate() ?? false) {
       final headline = _headlineController.text.trim();
       final phone = _phoneController.text.trim();
@@ -108,6 +137,14 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
   @override
   Widget build(BuildContext context) {
     final dob = _dateOfBirth;
+    return FlowGuard(
+      isDirty: () => _isDirty,
+      listenable: Listenable.merge(_controllers),
+      child: _buildDialog(context, dob),
+    );
+  }
+
+  Widget _buildDialog(BuildContext context, DateTime? dob) {
     return Dialog.fullscreen(
       child: Scaffold(
         appBar: AppBar(
@@ -115,11 +152,14 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
           leading: IconButton(
             tooltip: 'Đóng',
             icon: const Icon(Icons.close_rounded),
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () => Navigator.of(context).maybePop(),
           ),
         ),
         body: Form(
           key: _formKey,
+          autovalidateMode: _submitted
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(AppSpace.lg),
             child: Column(
@@ -181,23 +221,6 @@ class _EditProfileDialogState extends State<EditProfileDialog> {
                   _addressController,
                   'Địa chỉ nơi ở',
                   hint: 'VD: Hải Châu, Đà Nẵng',
-                ),
-                _field(
-                  _avatarUrlController,
-                  'Ảnh đại diện (URL HTTPS)',
-                  hint: 'https://...',
-                  keyboardType: TextInputType.url,
-                  validator: (v) {
-                    final trimmed = v?.trim() ?? '';
-                    if (trimmed.isEmpty) return null;
-                    final uri = Uri.tryParse(trimmed);
-                    if (uri == null ||
-                        uri.scheme.toLowerCase() != 'https' ||
-                        uri.host.isEmpty) {
-                      return 'Vui lòng nhập liên kết ảnh https:// hợp lệ';
-                    }
-                    return null;
-                  },
                 ),
                 _field(
                   _summaryController,

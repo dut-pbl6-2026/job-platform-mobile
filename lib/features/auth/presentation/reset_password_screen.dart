@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/error/error_mapper.dart';
+import '../../../core/error/failures.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
 import '../../../core/utils/password_validator.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
+import 'widgets/auth_layout.dart';
+import 'widgets/expired_link_view.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key, this.authRepository, this.token});
@@ -23,6 +26,11 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _confirm = TextEditingController();
   late final IAuthRepository _repo;
   bool _loading = false;
+  bool _submitted = false;
+  String? _error;
+
+  /// The server rejected the token that came with the link.
+  bool _linkExpired = false;
 
   @override
   void initState() {
@@ -67,19 +75,20 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
           : null);
 
   Future<void> _submit() async {
+    if (_loading) return;
+    setState(() {
+      _submitted = true;
+      _error = null;
+    });
     if (!_formKey.currentState!.validate()) {
       return;
     }
     final t = _effectiveToken;
     if (t == null || t.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Token không hợp lệ'),
-          backgroundColor: context.palette.danger.ink,
-        ),
-      );
+      setState(() => _error = 'Token không hợp lệ');
       return;
     }
+    FocusScope.of(context).unfocus();
     setState(() => _loading = true);
     try {
       await _repo.resetPassword(token: t, newPassword: _pwd.text);
@@ -94,15 +103,23 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       );
       context.go(AppRoutes.login);
     } catch (e) {
-      final msg = failureMessage(
-        e,
-        fallback: 'Không đặt lại được mật khẩu. Vui lòng thử lại.',
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: context.palette.danger.ink,
+      // auth-svc answers 401 for a used or expired reset token.
+      final rejected =
+          e is AuthFailure &&
+          (e.statusCode == 401 || e.code == AuthFailure.invalidToken);
+      if (mounted && rejected) {
+        setState(() {
+          if (_routeOrPropToken != null) {
+            _linkExpired = true;
+          } else {
+            _error = 'Mã khôi phục không đúng hoặc đã hết hạn.';
+          }
+        });
+      } else if (mounted) {
+        setState(
+          () => _error = failureMessage(
+            e,
+            fallback: 'Không đặt lại được mật khẩu. Vui lòng thử lại.',
           ),
         );
       }
@@ -115,66 +132,66 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_linkExpired) {
+      return ExpiredLinkView(
+        send: (email) => _repo.forgotPassword(email: email),
+        sentMessage: 'Nếu email tồn tại, liên kết đặt lại đã được gửi tới',
+      );
+    }
     final hasPresetToken = _routeOrPropToken != null;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Đặt lại mật khẩu')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpace.lg),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              if (!hasPresetToken) ...[
-                TextFormField(
+    return AuthLayout(
+      title: 'Đặt lại mật khẩu',
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null) ...[
+            ErrorNote(_error!),
+            const SizedBox(height: AppSpace.sm),
+          ],
+          ElevatedButton(
+            onPressed: _loading ? null : _submit,
+            child: _loading ? const ButtonSpinner() : const Text('Đặt lại'),
+          ),
+        ],
+      ),
+      child: Form(
+        key: _formKey,
+        autovalidateMode: _submitted
+            ? AutovalidateMode.onUserInteraction
+            : AutovalidateMode.disabled,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!hasPresetToken) ...[
+              AuthField(
+                label: 'Mã khôi phục trong email',
+                child: TextFormField(
                   controller: _tokenController,
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Vui lòng nhập mã khôi phục từ email'
                       : null,
-                  decoration: const InputDecoration(
-                    labelText: 'Mã khôi phục mật khẩu',
-                    hintText: 'Dán mã token nhận được trong email',
-                    prefixIcon: Icon(Icons.vpn_key_outlined),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-              TextFormField(
-                controller: _pwd,
-                obscureText: true,
-                validator: _validatePwd,
-                decoration: const InputDecoration(
-                  labelText: 'Mật khẩu mới',
-                  prefixIcon: Icon(Icons.lock_outline),
+                  decoration: const InputDecoration(hintText: 'Dán mã vào đây'),
                 ),
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _confirm,
-                obscureText: true,
-                validator: (v) =>
-                    v != _pwd.text ? 'Mật khẩu xác nhận không khớp' : null,
-                decoration: const InputDecoration(
-                  labelText: 'Xác nhận mật khẩu',
-                  prefixIcon: Icon(Icons.lock_reset_outlined),
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _submit,
-                  child: _loading
-                      ? const ButtonSpinner()
-                      : const Text('Đặt lại'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => context.go(AppRoutes.login),
-                child: const Text('Quay về đăng nhập'),
-              ),
+              const SizedBox(height: AppSpace.md),
             ],
-          ),
+            PasswordField(
+              label: 'Mật khẩu mới',
+              controller: _pwd,
+              validator: _validatePwd,
+              textInputAction: TextInputAction.next,
+            ),
+            PasswordRule(_pwd),
+            const SizedBox(height: AppSpace.md),
+            PasswordField(
+              label: 'Xác nhận mật khẩu',
+              controller: _confirm,
+              validator: (v) =>
+                  v != _pwd.text ? 'Mật khẩu xác nhận không khớp' : null,
+              onSubmitted: _submit,
+            ),
+          ],
         ),
       ),
     );

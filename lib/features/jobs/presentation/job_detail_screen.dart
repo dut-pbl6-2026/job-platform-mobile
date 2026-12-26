@@ -17,6 +17,8 @@ import 'widgets/job_detail_bottom_bar.dart';
 import 'widgets/job_detail_content.dart';
 import 'widgets/job_detail_header.dart';
 import 'widgets/job_detail_shimmer_loading.dart';
+import '../../applications/data/repositories/api_application_repository.dart';
+import '../../applications/domain/repositories/application_repository.dart';
 import '../../applications/presentation/apply_job_screen.dart';
 
 /// Job Detail Screen (MOB-01-03, JOB-01-05)
@@ -24,12 +26,14 @@ class JobDetailScreen extends StatefulWidget {
   final String jobId;
   final IJobRepository? jobRepository;
   final ISavedJobRepository? savedJobRepository;
+  final IApplicationRepository? applicationRepository;
 
   const JobDetailScreen({
     super.key,
     required this.jobId,
     this.jobRepository,
     this.savedJobRepository,
+    this.applicationRepository,
   });
 
   @override
@@ -49,6 +53,20 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   bool _saving = false;
 
   bool get _canSave => AuthSession.instance.resolvedRole == UserRole.user;
+
+  late final IApplicationRepository _applications =
+      widget.applicationRepository ?? ApiApplicationRepository();
+  bool _applied = false;
+
+  Future<void> _loadApplied() async {
+    if (!_canSave || !AuthSession.instance.isAuthenticated) return;
+    try {
+      final applied = await _applications.hasApplied(widget.jobId);
+      if (mounted) setState(() => _applied = applied);
+    } catch (_) {
+      // Unknown: the server still refuses a second application.
+    }
+  }
 
   Future<void> _loadSaved() async {
     if (!_canSave) return;
@@ -84,6 +102,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     _jobRepository = widget.jobRepository ?? ApiJobRepository();
     _fetchJobDetail();
     _loadSaved();
+    _loadApplied();
   }
 
   Future<void> _fetchJobDetail() async {
@@ -182,7 +201,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             ElevatedButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                context.push(AppRoutes.login);
+                this.context.push(
+                  Uri(
+                    path: AppRoutes.login,
+                    queryParameters: {'from': '/jobs/${_job!.id}'},
+                  ).toString(),
+                );
               },
               child: const Text('Đăng nhập'),
             ),
@@ -194,13 +218,17 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
 
     // 3. If Candidate (UserRole.user): Navigate to application flow (MOB-01-04)
     if (role == UserRole.user) {
-      _showApplyBottomSheet();
+      if (_applied) {
+        context.go(AppRoutes.applications);
+      } else {
+        _openApply();
+      }
     }
   }
 
-  void _showApplyBottomSheet() {
+  Future<void> _openApply() async {
     if (GoRouter.maybeOf(context) != null) {
-      context.push(
+      await context.push(
         '/jobs/${_job!.id}/apply',
         extra: {
           'title': _job!.title,
@@ -209,17 +237,19 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         },
       );
     } else {
-      Navigator.of(context).push(
+      await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) => ApplyJobScreen(
             jobId: _job!.id,
             jobTitle: _job!.title,
             companyName: _job!.companyName,
             companyLogo: _job!.companyLogo,
+            applicationRepository: widget.applicationRepository,
           ),
         ),
       );
     }
+    if (mounted) await _loadApplied();
   }
 
   @override
@@ -245,6 +275,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       bottomNavigationBar: (_job != null && !_isLoading)
           ? JobDetailBottomBar(
               job: _job!,
+              applied: _applied,
               onShare: _handleShare,
               onPrimaryAction: _handlePrimaryAction,
             )

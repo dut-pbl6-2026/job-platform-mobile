@@ -17,7 +17,7 @@ import '../data/repositories/api_profile_repository.dart';
 import '../domain/models/profile_model.dart';
 import '../domain/models/profile_sections.dart';
 import '../domain/repositories/profile_repository.dart';
-import 'widgets/add_skill_dialog.dart';
+import 'widgets/add_skill_screen.dart';
 import 'widgets/edit_profile_dialog.dart';
 import 'widgets/profile_parts.dart';
 
@@ -159,13 +159,15 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
   }
 
   void _openAddSkill() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AddSkillDialog(
-        onAdd: (skill) => _write(
-          () => _repository.addSkill(skill),
-          success: 'Đã thêm kỹ năng.',
-          failure: 'Không thể thêm kỹ năng mới. Vui lòng thử lại.',
+    Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (context) => AddSkillScreen(
+          onAdd: (skill) => _write(
+            () => _repository.addSkill(skill),
+            success: 'Đã thêm kỹ năng.',
+            failure: 'Không thể thêm kỹ năng mới. Vui lòng thử lại.',
+          ),
         ),
       ),
     );
@@ -365,8 +367,10 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
               gap,
               _shortcuts(),
             ],
-            gap,
-            _completion(profile),
+            if (profile.completionPercentage < 100) ...[
+              gap,
+              _completion(profile),
+            ],
             if (profile.summary?.isNotEmpty == true) ...[
               gap,
               SectionCard(
@@ -456,7 +460,7 @@ class _ProfileDetailScreenState extends State<ProfileDetailScreen> {
           leading: const Icon(Icons.send_outlined),
           title: const Text('Lịch sử ứng tuyển'),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push(AppRoutes.applications),
+          onTap: () => context.go(AppRoutes.applications),
         ),
       ],
     ),

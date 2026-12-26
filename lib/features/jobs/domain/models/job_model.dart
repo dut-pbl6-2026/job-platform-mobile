@@ -125,6 +125,10 @@ class JobModel {
   final int viewCount;
   final int applicationCount;
 
+  /// Posting status from job-svc (`Active`, `Closed`, ...). Null for search and
+  /// cached entries, which only list open jobs.
+  final String? status;
+
   const JobModel({
     required this.id,
     required this.title,
@@ -148,7 +152,11 @@ class JobModel {
     this.isSaved = false,
     this.viewCount = 0,
     this.applicationCount = 0,
+    this.status,
   });
+
+  /// Whether the posting no longer takes applications (`APP-01-02`).
+  bool get isClosed => status != null && status!.toLowerCase() != 'active';
 
   /// Crawled jobs indexed by `job-platform-crawler` use a 64-char SHA-256 hex ID.
   static final RegExp _sha256HexPattern = RegExp(r'^[0-9a-fA-F]{64}$');
@@ -220,6 +228,7 @@ class JobModel {
           _readDate(json, 'postedAt') ??
           DateTime.now(),
       expiresAt: _readDate(json, 'expiresAt'),
+      status: _readString(json, 'status'),
       isSaved: json['isSaved'] as bool? ?? false,
       viewCount: (json['viewCount'] as num?)?.toInt() ?? 0,
       applicationCount:
@@ -281,6 +290,7 @@ class JobModel {
       'isSaved': isSaved,
       'viewCount': viewCount,
       'applicationCount': applicationCount,
+      'status': status,
     };
   }
 
@@ -307,6 +317,7 @@ class JobModel {
     bool? isSaved,
     int? viewCount,
     int? applicationCount,
+    String? status,
   }) {
     return JobModel(
       id: id ?? this.id,
@@ -331,6 +342,7 @@ class JobModel {
       isSaved: isSaved ?? this.isSaved,
       viewCount: viewCount ?? this.viewCount,
       applicationCount: applicationCount ?? this.applicationCount,
+      status: status ?? this.status,
     );
   }
 

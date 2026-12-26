@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_parts.dart';
+import '../../../../core/widgets/flow_parts.dart';
 import '../../domain/models/profile_model.dart';
 
-/// Modal dialog for adding a new skill (PROFILE-01-02)
-class AddSkillDialog extends StatefulWidget {
+/// Full page for adding a new skill (PROFILE-01-02), so the keyboard never
+/// squeezes the form into a dialog.
+class AddSkillScreen extends StatefulWidget {
   final ValueChanged<SkillModel> onAdd;
 
-  const AddSkillDialog({super.key, required this.onAdd});
+  const AddSkillScreen({super.key, required this.onAdd});
 
   @override
-  State<AddSkillDialog> createState() => _AddSkillDialogState();
+  State<AddSkillScreen> createState() => _AddSkillScreenState();
 }
 
-class _AddSkillDialogState extends State<AddSkillDialog> {
+class _AddSkillScreenState extends State<AddSkillScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   int _proficiency = 4;
@@ -46,60 +49,62 @@ class _AddSkillDialogState extends State<AddSkillDialog> {
         yearsOfExperience: _yearsOfExperience,
       );
       widget.onAdd(skill);
+      // `pop` passes the unsaved-input guard.
       Navigator.of(context).pop();
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Thêm kỹ năng chuyên môn'),
-    scrollable: true,
-    content: SizedBox(
-      width: 420,
-      child: Form(
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _nameController.text.trim().isNotEmpty,
+    listenable: _nameController,
+    child: Scaffold(
+      appBar: AppBar(title: const Text('Thêm kỹ năng chuyên môn')),
+      body: Form(
         key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpace.lg),
           children: [
             TextFormField(
               controller: _nameController,
+              textInputAction: TextInputAction.done,
               decoration: const InputDecoration(labelText: 'Tên kỹ năng *'),
               validator: (v) => v?.trim().isEmpty == true
                   ? 'Vui lòng nhập tên kỹ năng'
                   : null,
             ),
             const SizedBox(height: AppSpace.sm),
-            Wrap(
-              spacing: AppSpace.sm,
-              children: [
-                for (final skill in _suggestedSkills.take(6))
-                  ActionChip(
-                    label: Text(skill),
-                    onPressed: () =>
-                        setState(() => _nameController.text = skill),
-                  ),
-              ],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final skill in _suggestedSkills)
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpace.sm),
+                      child: ActionChip(
+                        label: Text(skill),
+                        onPressed: () => _nameController.text = skill,
+                      ),
+                    ),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpace.md),
+            const SizedBox(height: AppSpace.lg),
             Text('Mức độ thành thạo', style: context.text.titleSmall),
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 for (var star = 1; star <= 5; star++)
-                  Flexible(
-                    child: IconButton(
-                      tooltip: '$star trên 5',
-                      padding: EdgeInsets.zero,
-                      icon: Icon(
-                        star <= _proficiency
-                            ? Icons.star_rounded
-                            : Icons.star_border_rounded,
-                        color: context.palette.warning.ink,
-                        size: 30,
-                      ),
-                      onPressed: () => setState(() => _proficiency = star),
+                  IconButton(
+                    tooltip: '$star trên 5',
+                    isSelected: star <= _proficiency,
+                    icon: Icon(
+                      star <= _proficiency
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      color: context.palette.warning.ink,
+                      size: 30,
                     ),
+                    onPressed: () => setState(() => _proficiency = star),
                   ),
               ],
             ),
@@ -130,13 +135,17 @@ class _AddSkillDialogState extends State<AddSkillDialog> {
           ],
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Hủy'),
+      bottomNavigationBar: KeyboardSafe(
+        child: BottomActionBar(
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _handleSave,
+              child: const Text('Thêm kỹ năng'),
+            ),
+          ),
+        ),
       ),
-      FilledButton(onPressed: _handleSave, child: const Text('Thêm kỹ năng')),
-    ],
+    ),
   );
 }

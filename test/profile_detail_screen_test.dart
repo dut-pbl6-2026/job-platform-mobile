@@ -64,8 +64,8 @@ void main() {
         findsOneWidget,
       );
 
-      // Verify Completion card
-      expect(find.text('Độ hoàn thiện hồ sơ'), findsOneWidget);
+      // A complete profile has nothing left to nag about.
+      expect(find.text('Độ hoàn thiện hồ sơ'), findsNothing);
 
       // Verify Sections
       expect(find.textContaining('Kỹ năng chuyên môn'), findsOneWidget);
@@ -107,7 +107,9 @@ void main() {
     expect(find.text('Lưu thay đổi'), findsOneWidget);
   });
 
-  testWidgets('Tapping add skill opens AddSkillDialog', (tester) async {
+  testWidgets('Tapping add skill opens the full add-skill page', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -130,7 +132,7 @@ void main() {
     await tester.tap(firstAdd);
     await tester.pumpAndSettle();
 
-    // Verify AddSkillDialog is opened
+    // Verify the add-skill page is opened
     expect(find.text('Thêm kỹ năng chuyên môn'), findsOneWidget);
     expect(find.text('Tên kỹ năng *'), findsOneWidget);
   });

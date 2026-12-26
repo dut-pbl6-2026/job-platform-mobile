@@ -7,7 +7,7 @@ import '../../../core/error/failures.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
-import '../../../core/widgets/vialo_brand.dart';
+import '../../../core/widgets/flow_parts.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
 import 'widgets/auth_layout.dart';
@@ -30,20 +30,19 @@ class CompanySignUpScreen extends StatefulWidget {
 }
 
 class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final _formKeys = [for (var i = 0; i < 3; i++) GlobalKey<FormState>()];
+  final _tried = [false, false, false];
+  int _step = 0;
   final _companyNameController = TextEditingController();
   final _taxCodeController = TextEditingController();
   final _emailController = TextEditingController();
   final _fullNameController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
 
   late final IAuthRepository _authRepository =
       widget.authRepository ?? ApiAuthRepository();
 
   bool _isLoading = false;
-  bool _isPasswordVisible = false;
-  bool _isConfirmPasswordVisible = false;
 
   /// Server-side error for the email field (`422 WORK_EMAIL_REQUIRED`).
   String? _emailServerError;
@@ -65,7 +64,6 @@ class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
     _emailController.dispose();
     _fullNameController.dispose();
     _passwordController.dispose();
-    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -118,20 +116,19 @@ class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
     return null;
   }
 
-  String? _validateConfirmPassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return CompanySignUpStrings.confirmRequired;
-    }
-    if (value != _passwordController.text) {
-      return CompanySignUpStrings.confirmMismatch;
-    }
-    return null;
-  }
-
+  /// Primary action of every step; the last one sends the sign-up.
   Future<void> _submit() async {
     if (_isLoading) return;
-    setState(() => _retryableError = null);
-    if (!_formKey.currentState!.validate()) return;
+    setState(() {
+      _retryableError = null;
+      _tried[_step] = true;
+    });
+    if (!_formKeys[_step].currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    if (_step < 2) {
+      setState(() => _step++);
+      return;
+    }
 
     setState(() => _isLoading = true);
     try {
@@ -154,6 +151,7 @@ class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
         if (error is AuthFailure) {
           if (error.code == AuthFailure.workEmailRequired) {
             _emailServerError = authFailureToMessage(error);
+            _step = 1;
           } else if (error.code == AuthFailure.serviceUnavailable) {
             _retryableError = CompanySignUpStrings.serviceUnavailable;
           } else if (error.code == AuthFailure.rateLimited) {
@@ -168,8 +166,13 @@ class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
           _retryableError = CompanySignUpStrings.failed;
         }
       });
-      // Re-run validation so the server-side email error appears inline.
-      _formKey.currentState?.validate();
+      // Re-run validation so the server-side email error appears inline, once
+      // the step holding the field is on screen.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _emailServerError != null) {
+          _formKeys[1].currentState?.validate();
+        }
+      });
     }
   }
 
@@ -195,174 +198,142 @@ class _CompanySignUpScreenState extends State<CompanySignUpScreen> {
     context.go(AppRoutes.login, extra: _emailController.text.trim());
   }
 
+  static const _stepNames = ['Công ty', 'Quản trị viên', 'Mật khẩu'];
+
+  List<TextEditingController> get _controllers => [
+    _companyNameController,
+    _taxCodeController,
+    _emailController,
+    _fullNameController,
+    _passwordController,
+  ];
+
   @override
-  Widget build(BuildContext context) => AuthLayout(
-    bottom: ElevatedButton(
-      key: const Key('company_signup_submit'),
-      onPressed: _isLoading ? null : _submit,
-      child: _isLoading
-          ? const ButtonSpinner()
-          : const Text(CompanySignUpStrings.submit),
-    ),
-    child: AutofillGroup(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const VialoLogo(height: 32),
-            const SizedBox(height: 16),
-            Text(CompanySignUpStrings.title, style: context.text.headlineSmall),
-            const SizedBox(height: 4),
-            Text(
-              CompanySignUpStrings.subtitle,
-              style: context.text.bodyMedium?.copyWith(
-                color: context.palette.muted,
-              ),
-            ),
-            const SizedBox(height: 16),
-            AuthField(
-              label: CompanySignUpStrings.companyNameLabel,
-              child: TextFormField(
-                key: const Key('company_signup_company_name'),
-                controller: _companyNameController,
-                textInputAction: TextInputAction.next,
-                enabled: !_isLoading,
-                validator: _validateCompanyName,
-                decoration: const InputDecoration(
-                  hintText: CompanySignUpStrings.companyNameHint,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            AuthField(
-              label: CompanySignUpStrings.taxCodeLabel,
-              child: TextFormField(
-                key: const Key('company_signup_tax_code'),
-                controller: _taxCodeController,
-                textInputAction: TextInputAction.next,
-                enabled: !_isLoading,
-                validator: _validateTaxCode,
-                decoration: const InputDecoration(
-                  hintText: CompanySignUpStrings.taxCodeHint,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            AuthField(
-              label: CompanySignUpStrings.emailLabel,
-              child: TextFormField(
-                key: const Key('company_signup_email'),
-                controller: _emailController,
-                autofillHints: const [AutofillHints.email],
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                enabled: !_isLoading,
-                validator: _validateEmail,
-                decoration: const InputDecoration(
-                  hintText: CompanySignUpStrings.emailHint,
-                  helperText: CompanySignUpStrings.emailHelper,
-                  helperMaxLines: 2,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            AuthField(
-              label: CompanySignUpStrings.fullNameLabel,
-              child: TextFormField(
-                key: const Key('company_signup_full_name'),
-                controller: _fullNameController,
-                autofillHints: const [AutofillHints.name],
-                textInputAction: TextInputAction.next,
-                enabled: !_isLoading,
-                validator: _validateFullName,
-                decoration: const InputDecoration(
-                  hintText: CompanySignUpStrings.fullNameHint,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            AuthField(
-              label: CompanySignUpStrings.passwordLabel,
-              child: TextFormField(
-                key: const Key('company_signup_password'),
-                controller: _passwordController,
-                autofillHints: const [AutofillHints.newPassword],
-                obscureText: !_isPasswordVisible,
-                textInputAction: TextInputAction.next,
-                enabled: !_isLoading,
-                validator: _validatePassword,
-                decoration: InputDecoration(
-                  hintText: CompanySignUpStrings.passwordHint,
-                  suffixIcon: IconButton(
-                    tooltip: _isPasswordVisible
-                        ? 'Ẩn mật khẩu'
-                        : 'Hiện mật khẩu',
-                    onPressed: () => setState(
-                      () => _isPasswordVisible = !_isPasswordVisible,
-                    ),
-                    icon: Icon(
-                      _isPasswordVisible
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            AuthField(
-              label: CompanySignUpStrings.confirmPasswordLabel,
-              child: TextFormField(
-                key: const Key('company_signup_confirm_password'),
-                controller: _confirmPasswordController,
-                obscureText: !_isConfirmPasswordVisible,
-                textInputAction: TextInputAction.done,
-                enabled: !_isLoading,
-                validator: _validateConfirmPassword,
-                onFieldSubmitted: (_) => _submit(),
-                decoration: InputDecoration(
-                  hintText: CompanySignUpStrings.confirmPasswordHint,
-                  suffixIcon: IconButton(
-                    tooltip: _isConfirmPasswordVisible
-                        ? 'Ẩn mật khẩu'
-                        : 'Hiện mật khẩu',
-                    onPressed: () => setState(
-                      () => _isConfirmPasswordVisible =
-                          !_isConfirmPasswordVisible,
-                    ),
-                    icon: Icon(
-                      _isConfirmPasswordVisible
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            if (_retryableError != null) ...[
-              const SizedBox(height: 14),
-              _ErrorNotice(
-                message: _retryableError!,
-                onRetry: _isLoading ? null : _submit,
-              ),
-            ],
-            const SizedBox(height: 16),
-            Center(
-              child: TextButton(
-                onPressed: _isLoading
-                    ? null
-                    : () => context.go(AppRoutes.login),
-                child: const Text(CompanySignUpStrings.backToLogin),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _controllers.any((c) => c.text.isNotEmpty),
+    listenable: Listenable.merge(_controllers),
+    busy: _isLoading,
+    previousStep: _step == 0 ? null : () => setState(() => _step--),
+    child: AuthLayout(
+      title: CompanySignUpStrings.title,
+      progress: StepProgress(step: _step, total: 3, label: _stepNames[_step]),
+      bottom: ElevatedButton(
+        key: const Key('company_signup_submit'),
+        onPressed: _isLoading ? null : _submit,
+        child: _isLoading
+            ? const ButtonSpinner()
+            : Text(_step < 2 ? 'Tiếp tục' : CompanySignUpStrings.submit),
+      ),
+      child: AutofillGroup(
+        child: Form(
+          key: _formKeys[_step],
+          autovalidateMode: _tried[_step]
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: switch (_step) {
+              0 => _companyStep(context),
+              1 => _adminStep(),
+              _ => _passwordStep(),
+            },
+          ),
         ),
       ),
     ),
   );
+
+  List<Widget> _companyStep(BuildContext context) => [
+    AuthField(
+      label: CompanySignUpStrings.companyNameLabel,
+      child: TextFormField(
+        key: const Key('company_signup_company_name'),
+        controller: _companyNameController,
+        textInputAction: TextInputAction.next,
+        validator: _validateCompanyName,
+        decoration: const InputDecoration(
+          hintText: CompanySignUpStrings.companyNameHint,
+        ),
+      ),
+    ),
+    const SizedBox(height: AppSpace.md),
+    AuthField(
+      label: CompanySignUpStrings.taxCodeLabel,
+      child: TextFormField(
+        key: const Key('company_signup_tax_code'),
+        controller: _taxCodeController,
+        textInputAction: TextInputAction.done,
+        validator: _validateTaxCode,
+        onFieldSubmitted: (_) => _submit(),
+        decoration: const InputDecoration(
+          hintText: CompanySignUpStrings.taxCodeHint,
+        ),
+      ),
+    ),
+    if (!keyboardOpen(context)) ...[
+      const SizedBox(height: AppSpace.md),
+      Center(
+        child: TextButton(
+          onPressed: () => context.go(AppRoutes.login),
+          child: const Text(CompanySignUpStrings.backToLogin),
+        ),
+      ),
+    ],
+  ];
+
+  List<Widget> _adminStep() => [
+    AuthField(
+      label: CompanySignUpStrings.fullNameLabel,
+      child: TextFormField(
+        key: const Key('company_signup_full_name'),
+        controller: _fullNameController,
+        autofillHints: const [AutofillHints.name],
+        textInputAction: TextInputAction.next,
+        validator: _validateFullName,
+        decoration: const InputDecoration(
+          hintText: CompanySignUpStrings.fullNameHint,
+        ),
+      ),
+    ),
+    const SizedBox(height: AppSpace.md),
+    AuthField(
+      label: CompanySignUpStrings.emailLabel,
+      child: TextFormField(
+        key: const Key('company_signup_email'),
+        controller: _emailController,
+        autofillHints: const [AutofillHints.email],
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.done,
+        validator: _validateEmail,
+        onFieldSubmitted: (_) => _submit(),
+        decoration: const InputDecoration(
+          hintText: CompanySignUpStrings.emailHint,
+          helperText: CompanySignUpStrings.emailHelper,
+          helperMaxLines: 2,
+        ),
+      ),
+    ),
+  ];
+
+  List<Widget> _passwordStep() => [
+    PasswordField(
+      fieldKey: const Key('company_signup_password'),
+      label: CompanySignUpStrings.passwordLabel,
+      hint: CompanySignUpStrings.passwordHint,
+      controller: _passwordController,
+      enabled: !_isLoading,
+      validator: _validatePassword,
+      onSubmitted: _submit,
+    ),
+    PasswordRule(_passwordController),
+    if (_retryableError != null) ...[
+      const SizedBox(height: AppSpace.md),
+      _ErrorNotice(
+        message: _retryableError!,
+        onRetry: _isLoading ? null : _submit,
+      ),
+    ],
+  ];
 }
 
 /// Retryable error banner (`503`, network). The form keeps its values.

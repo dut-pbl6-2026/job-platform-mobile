@@ -6,22 +6,17 @@ library;
 /// Copy for the company sign-up form (AUTH-01-10, AUTH-01-11).
 abstract final class CompanySignUpStrings {
   static const title = 'Đăng ký doanh nghiệp';
-  static const subtitle =
-      'Tạo tài khoản quản trị cho công ty bằng email công ty của bạn.';
   static const companyNameLabel = 'Tên công ty';
   static const companyNameHint = 'Nhập tên công ty';
   static const taxCodeLabel = 'Mã số thuế (không bắt buộc)';
   static const taxCodeHint = 'Nhập mã số thuế nếu có';
   static const emailLabel = 'Email công ty';
   static const emailHint = 'ten@congty.vn';
-  static const emailHelper =
-      'Dùng email công ty, không dùng email miễn phí như Gmail hay Yahoo.';
+  static const emailHelper = 'Không dùng email miễn phí (Gmail, Yahoo...)';
   static const fullNameLabel = 'Họ và tên người quản trị';
   static const fullNameHint = 'Nhập họ và tên';
   static const passwordLabel = 'Mật khẩu';
   static const passwordHint = 'Tạo mật khẩu';
-  static const confirmPasswordLabel = 'Xác nhận mật khẩu';
-  static const confirmPasswordHint = 'Nhập lại mật khẩu';
   static const submit = 'Đăng ký công ty';
   static const backToLogin = 'Quay về đăng nhập';
 
@@ -41,8 +36,6 @@ abstract final class CompanySignUpStrings {
   static const passwordRequired = 'Vui lòng nhập mật khẩu';
   static const passwordTooWeak =
       'Mật khẩu tối thiểu 8 ký tự, gồm ít nhất 1 chữ hoa và 1 chữ số';
-  static const confirmRequired = 'Vui lòng xác nhận lại mật khẩu';
-  static const confirmMismatch = 'Mật khẩu xác nhận không khớp';
   static const taxCodeTooLong = 'Mã số thuế tối đa 32 ký tự';
 
   static const workEmailRequired =
@@ -61,9 +54,7 @@ abstract final class CompanySignUpStrings {
 /// AUTH-01-15).
 abstract final class InviteCodeStrings {
   static const title = 'Mã mời đăng ký';
-  static const description =
-      'Cấp mã mời để đồng nghiệp đăng ký nhà tuyển dụng cho công ty. '
-      'Mỗi mã chỉ dùng được một lần, cho đúng email đã cấp, và hết hạn sau 7 ngày.';
+  static const description = 'Một mã cho một email · dùng một lần · 7 ngày';
   static const emailLabel = 'Email người được mời';
   static const emailHint = 'ten@congty.vn';
   static const emailRequired = 'Vui lòng nhập email người được mời';
@@ -72,9 +63,7 @@ abstract final class InviteCodeStrings {
   static const issuedTitle = 'Mã mời mới';
   static const copy = 'Sao chép mã';
   static const copied = 'Đã sao chép mã mời';
-  static const showOnce =
-      'Mã chỉ hiển thị một lần. Hãy sao chép và gửi cho đúng người sở hữu '
-      'email ở trên; sau khi rời màn hình bạn không xem lại được mã này.';
+  static const showOnce = 'Mã chỉ hiển thị một lần, hãy sao chép ngay.';
   static const noCompany =
       'Tài khoản của bạn chưa gắn với công ty nên chưa tạo được mã mời.';
   static const expiresPrefix = 'Hết hạn ngày';
@@ -88,18 +77,17 @@ abstract final class InviteCodeStrings {
 /// requester watching the status (AUTH-01-12 to AUTH-01-14).
 abstract final class JoinRequestStrings {
   static const adminTitle = 'Yêu cầu tham gia công ty';
-  static const adminDescription =
-      'Duyệt hoặc từ chối những người dùng email công ty đăng ký tham gia '
-      'công ty của bạn.';
   static const adminEmpty = 'Chưa có yêu cầu tham gia nào.';
   static const approve = 'Duyệt';
   static const reject = 'Từ chối';
   static const approved = 'Đã duyệt yêu cầu tham gia.';
   static const rejected = 'Đã từ chối yêu cầu tham gia.';
-  static const rejectReasonLabel = 'Lý do từ chối (không bắt buộc)';
-  static const rejectReasonHint = 'Ví dụ: không thuộc công ty';
-  static const rejectConfirm = 'Xác nhận từ chối';
-  static const cancel = 'Hủy';
+  static const approveTitle = 'Duyệt yêu cầu?';
+  static const approveMessage =
+      'Người này sẽ truy cập được tin tuyển dụng và hồ sơ của công ty.';
+  static const rejectTitle = 'Từ chối yêu cầu?';
+  static const rejectMessage = 'Tài khoản này sẽ không gửi lại được yêu cầu.';
+  static const rejectReasonLabel = 'Lý do (không bắt buộc)';
   static const noCompany =
       'Tài khoản của bạn chưa gắn với công ty nên chưa xem được yêu cầu tham gia.';
   static const retry = 'Thử lại';

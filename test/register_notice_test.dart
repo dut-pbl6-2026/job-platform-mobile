@@ -32,16 +32,20 @@ Future<void> _fill(
   await tester.tap(find.byKey(Key('register_role_${role.name}')));
   await tester.pumpAndSettle();
 
-  final fields = find.byType(TextFormField);
-  expect(fields, findsNWidgets(role == UserRole.recruiter ? 5 : 4));
-
-  await tester.enterText(fields.at(0), 'Nguyễn An');
-  await tester.enterText(fields.at(1), email);
-  await tester.enterText(fields.at(2), 'SecureP@ss123');
-  await tester.enterText(fields.at(3), 'SecureP@ss123');
+  await tester.enterText(find.byKey(const Key('register_name')), 'Nguyễn An');
+  await tester.enterText(find.byKey(const Key('register_email')), email);
   if (role == UserRole.recruiter) {
-    await tester.enterText(fields.at(4), 'ABCD-EFGH-JKLM');
+    await tester.enterText(
+      find.byKey(const Key('register_invite_code')),
+      'ABCD-EFGH-JKLM',
+    );
   }
+  await tester.tap(find.text('Tiếp tục'));
+  await tester.pumpAndSettle();
+  await tester.enterText(
+    find.byKey(const Key('register_password')),
+    'SecureP@ss123',
+  );
   await tester.pump();
 }
 

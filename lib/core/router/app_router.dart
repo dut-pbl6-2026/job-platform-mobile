@@ -79,6 +79,17 @@ class AppRoutes {
   /// Requester-side status of the signed-in account's join request.
   static const String myJoinRequest = '/my-join-request';
 
+  /// Routes shown as bottom tabs: switch to them, never stack a second copy.
+  static const Set<String> tabRoutes = {
+    home,
+    search,
+    applications,
+    recruiterJobs,
+  };
+
+  static void open(BuildContext context, String route) =>
+      tabRoutes.contains(route) ? context.go(route) : context.push(route);
+
   /// Public routes that do not require authentication.
   static const List<String> publicRoutes = [
     splash,
@@ -100,6 +111,15 @@ class AppRouter {
 
   static final GlobalKey<NavigatorState> _rootNavigatorKey =
       GlobalKey<NavigatorState>();
+
+  /// The `from` query of the login route, limited to a job detail path so a
+  /// crafted link cannot send the user anywhere else.
+  @visibleForTesting
+  static String? returnPath(Uri uri) {
+    final from = uri.queryParameters['from'];
+    if (from == null || !RegExp(r'^/jobs/[\w-]+$').hasMatch(from)) return null;
+    return from;
+  }
 
   /// Normalizes incoming `job://` custom-scheme deep links to internal routes.
   @visibleForTesting
@@ -171,7 +191,8 @@ class AppRouter {
               currentPath == AppRoutes.register ||
               currentPath == AppRoutes.companySignUp)) {
         if (resolvedRole != null) {
-          return AppRoutes.home;
+          // A guest who tapped apply goes back to that job, not to home.
+          return returnPath(state.uri) ?? AppRoutes.home;
         } else {
           return currentPath == AppRoutes.login ? null : AppRoutes.login;
         }
@@ -228,7 +249,11 @@ class AppRouter {
             email = extra['email']?.toString();
             notice = extra['notice']?.toString();
           }
-          return LoginScreen(verificationEmail: email, notice: notice);
+          return LoginScreen(
+            verificationEmail: email,
+            notice: notice,
+            returnTo: returnPath(state.uri),
+          );
         },
       ),
       GoRoute(
@@ -257,15 +282,6 @@ class AppRouter {
         name: 'verify-email',
         builder: (context, state) =>
             VerifyEmailScreen(token: state.uri.queryParameters['token']),
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: AppRoutes.search,
-        name: 'search',
-        builder: (context, state) {
-          final query = state.uri.queryParameters['q'];
-          return SearchScreen(initialQuery: query);
-        },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
@@ -320,12 +336,6 @@ class AppRouter {
         path: AppRoutes.settings,
         name: 'settings',
         builder: (context, state) => const SettingsScreen(),
-      ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: AppRoutes.recruiterJobs,
-        name: 'recruiter-jobs',
-        builder: (context, state) => const RecruiterJobsScreen(),
       ),
       GoRoute(
         path: '/recruiter/jobs/:jobId/team',
@@ -402,23 +412,6 @@ class AppRouter {
           return CandidateApplicationsScreen(jobId: jobId);
         },
       ),
-      GoRoute(
-        parentNavigatorKey: _rootNavigatorKey,
-        path: AppRoutes.applications,
-        name: 'applications',
-        builder: (context, state) => const ApplicationHistoryScreen(),
-        routes: [
-          GoRoute(
-            parentNavigatorKey: _rootNavigatorKey,
-            path: ':id',
-            name: 'application-detail',
-            builder: (context, state) {
-              final appId = state.pathParameters['id'] ?? '';
-              return ApplicationDetailScreen(applicationId: appId);
-            },
-          ),
-        ],
-      ),
       StatefulShellRoute(
         navigatorContainerBuilder: (context, navigationShell, children) {
           return MainNavigationScreen(
@@ -427,6 +420,7 @@ class AppRouter {
           );
         },
         builder: (context, state, navigationShell) => navigationShell,
+        // Branch order is the `branchIndex` of the tab destinations.
         branches: [
           // Branch 0: Trang chủ (#2073:870)
           StatefulShellBranch(
@@ -438,9 +432,15 @@ class AppRouter {
               ),
             ],
           ),
-          // Branch 1: Việc làm (#2073:876)
+          // Branch 1: Tìm kiếm, with job browsing under the same tab.
           StatefulShellBranch(
             routes: [
+              GoRoute(
+                path: AppRoutes.search,
+                name: 'search',
+                builder: (context, state) =>
+                    SearchScreen(initialQuery: state.uri.queryParameters['q']),
+              ),
               GoRoute(
                 path: AppRoutes.jobs,
                 name: 'jobs',
@@ -473,6 +473,37 @@ class AppRouter {
                     ],
                   ),
                 ],
+              ),
+            ],
+          ),
+          // Branch 2: Ứng tuyển (candidate tab)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.applications,
+                name: 'applications',
+                builder: (context, state) => const ApplicationHistoryScreen(),
+                routes: [
+                  GoRoute(
+                    parentNavigatorKey: _rootNavigatorKey,
+                    path: ':id',
+                    name: 'application-detail',
+                    builder: (context, state) {
+                      final appId = state.pathParameters['id'] ?? '';
+                      return ApplicationDetailScreen(applicationId: appId);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+          // Branch 3: Tin tuyển dụng (recruiter tab)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.recruiterJobs,
+                name: 'recruiter-jobs',
+                builder: (context, state) => const RecruiterJobsScreen(),
               ),
             ],
           ),

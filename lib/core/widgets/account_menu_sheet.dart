@@ -54,68 +54,27 @@ class AccountMenuSheet extends StatelessWidget {
               onTap: () => open(AppRoutes.profile),
             ),
             ListTile(
-              key: const Key('account_menu_interviews'),
-              leading: const Icon(Icons.event_outlined),
-              title: const Text(AccountMenuStrings.interviews),
-              onTap: () => open(AppRoutes.interviews),
-            ),
-            ListTile(
-              key: const Key('account_menu_inbox'),
-              leading: const Icon(Icons.inbox_outlined),
-              title: const Text(AccountMenuStrings.inbox),
-              onTap: () => open(AppRoutes.inbox),
-            ),
-            ListTile(
-              key: const Key('account_menu_notifications'),
-              leading: const Icon(Icons.notifications_none_rounded),
-              title: const Text(AccountMenuStrings.notifications),
-              onTap: () => open(AppRoutes.notifications),
-            ),
-            ListTile(
               key: const Key('account_menu_settings'),
               leading: const Icon(Icons.settings_outlined),
               title: const Text(AccountMenuStrings.settings),
               onTap: () => open(AppRoutes.settings),
             ),
-            if (role == UserRole.user) ...[
-              ListTile(
-                key: const Key('account_menu_cv'),
-                leading: const Icon(Icons.description_outlined),
-                title: const Text(AccountMenuStrings.cv),
-                onTap: () => open(AppRoutes.cv),
-              ),
-              ListTile(
-                key: const Key('account_menu_saved_jobs'),
-                leading: const Icon(Icons.bookmark_border_rounded),
-                title: const Text(AccountMenuStrings.savedJobs),
-                onTap: () => open(AppRoutes.savedJobs),
-              ),
-              ListTile(
-                key: const Key('account_menu_applications'),
-                leading: const Icon(Icons.history_edu_outlined),
-                title: const Text(AccountMenuStrings.applications),
-                onTap: () => open(AppRoutes.applications),
-              ),
+            // Tabs, home shortcuts and the header bell cover everything else.
+            if (role == UserRole.user)
               ListTile(
                 key: const Key('account_menu_join_request'),
                 leading: const Icon(Icons.domain_add_outlined),
                 title: const Text(AccountMenuStrings.joinRequest),
                 onTap: () => open(AppRoutes.myJoinRequest),
+              )
+            else
+              ListTile(
+                key: const Key('account_menu_interviews'),
+                leading: const Icon(Icons.event_outlined),
+                title: const Text(AccountMenuStrings.interviews),
+                onTap: () => open(AppRoutes.interviews),
               ),
-            ],
             if (role == UserRole.recruiter) ...[
-              ListTile(
-                key: const Key('account_menu_recruiter_dashboard'),
-                leading: const Icon(Icons.dashboard_outlined),
-                title: const Text(AccountMenuStrings.recruiterDashboard),
-                onTap: () => open(AppRoutes.recruiterDashboard),
-              ),
-              ListTile(
-                key: const Key('account_menu_recruiter_jobs'),
-                leading: const Icon(Icons.work_outline_rounded),
-                title: const Text(AccountMenuStrings.recruiterJobs),
-                onTap: () => open(AppRoutes.recruiterJobs),
-              ),
               ListTile(
                 key: const Key('account_menu_company'),
                 leading: const Icon(Icons.apartment_outlined),

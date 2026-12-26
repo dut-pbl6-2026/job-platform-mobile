@@ -101,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('candidate sees Profile, Applications and Sign out', (
+  testWidgets('candidate sees Profile, Join request and Sign out', (
     tester,
   ) async {
     await loginAs(UserRole.user);
@@ -110,7 +110,8 @@ void main() {
     expect(find.text('Nguyễn Văn An'), findsOneWidget);
     expect(find.text('an@example.com'), findsOneWidget);
     expect(find.byKey(const Key('account_menu_profile')), findsOneWidget);
-    expect(find.byKey(const Key('account_menu_applications')), findsOneWidget);
+    // Applications is a bottom tab: not repeated here.
+    expect(find.byKey(const Key('account_menu_applications')), findsNothing);
     expect(find.byKey(const Key('account_menu_join_request')), findsOneWidget);
     expect(find.byKey(const Key('account_menu_company')), findsNothing);
     expect(
@@ -121,19 +122,16 @@ void main() {
   });
 
   testWidgets(
-    'recruiter sees Profile, Dashboard, Jobs and Company but not Applications',
+    'recruiter sees Profile, Interviews and Company but not the tabs',
     (tester) async {
       await loginAs(UserRole.recruiter);
       await pumpHost(tester, onSignOut: () {});
 
       expect(find.byKey(const Key('account_menu_profile')), findsOneWidget);
-      expect(
-        find.byKey(const Key('account_menu_recruiter_dashboard')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('account_menu_interviews')), findsOneWidget);
       expect(
         find.byKey(const Key('account_menu_recruiter_jobs')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.byKey(const Key('account_menu_company')), findsOneWidget);
       expect(find.byKey(const Key('account_menu_applications')), findsNothing);

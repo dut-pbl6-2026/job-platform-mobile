@@ -1,9 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../error/save_failure.dart';
 import '../theme/app_theme.dart';
 import '../utils/format_utils.dart';
 import 'app_parts.dart';
+import 'flow_parts.dart';
 
 enum FieldKind { text, multiline, url, number, date, toggle, choice }
 
@@ -84,6 +86,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   Map<String, String> _serverErrors = const {};
   String? _error;
   bool _saving = false;
+  bool _submitted = false;
+  late final Map<String, Object?> _initialValues;
 
   bool get _hasCurrentToggle => widget.fields.any((f) => f.key == 'isCurrent');
 
@@ -107,7 +111,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           );
       }
     }
+    _initialValues = _collect();
   }
+
+  bool get _isDirty => !mapEquals(_collect(), _initialValues);
 
   @override
   void dispose() {
@@ -174,6 +181,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     setState(() {
       _serverErrors = const {};
       _error = null;
+      _submitted = true;
     });
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
@@ -204,17 +212,27 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _isDirty,
+    busy: _saving,
+    listenable: Listenable.merge(_controllers.values),
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(widget.title),
       leading: IconButton(
         tooltip: 'Đóng',
         icon: const Icon(Icons.close_rounded),
-        onPressed: () => Navigator.of(context).pop(false),
+        onPressed: () => Navigator.of(context).maybePop(),
       ),
     ),
     body: Form(
       key: _formKey,
+      autovalidateMode: _submitted
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpace.lg),
         child: Column(

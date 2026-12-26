@@ -8,6 +8,7 @@ import '../../core/router/app_router.dart';
 import '../../core/services/push_notification_service.dart';
 import '../../core/session/auth_session.dart';
 import '../../core/theme/app_theme.dart';
+import '../jobs/presentation/search_screen.dart';
 import '../../core/widgets/app_content.dart';
 import '../../core/widgets/app_parts.dart';
 import '../../core/widgets/state_view.dart';
@@ -383,7 +384,10 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: InkWell(
         borderRadius: radius,
-        onTap: () => context.push(AppRoutes.search),
+        onTap: () {
+          SearchScreen.requestFocus();
+          context.go(AppRoutes.search);
+        },
         child: ConstrainedBox(
           constraints: const BoxConstraints(
             minHeight: AppDimensions.searchHeight,
@@ -470,7 +474,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _shortcut(IconData icon, String title, String route) => Card(
     clipBehavior: Clip.antiAlias,
     child: InkWell(
-      onTap: () => context.push(route),
+      onTap: () => AppRoutes.open(context, route),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpace.xs,

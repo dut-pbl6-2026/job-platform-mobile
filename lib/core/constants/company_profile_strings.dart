@@ -38,8 +38,6 @@ abstract final class CompanyProfileStrings {
   static const sizeHint = 'Ví dụ: 50-200 nhân viên';
   static const websiteLabel = 'Website';
   static const websiteHint = 'https://congty.vn';
-  static const logoUrlLabel = 'Đường dẫn logo';
-  static const logoUrlHint = 'https://congty.vn/logo.png';
   static const addressLabel = 'Địa chỉ';
   static const addressHint = 'Nhập địa chỉ trụ sở';
   static const descriptionLabel = 'Giới thiệu công ty';

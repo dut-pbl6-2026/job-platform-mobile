@@ -31,6 +31,12 @@ class SearchScreen extends StatefulWidget {
     this.initialLocation,
   });
 
+  static final _focusRequests = ValueNotifier<int>(0);
+  static int _served = 0;
+
+  /// Asks the search tab to focus its field, whether or not it exists yet.
+  static void requestFocus() => _focusRequests.value++;
+
   @override
   State<SearchScreen> createState() => _SearchScreenState();
 }
@@ -106,16 +112,36 @@ class _SearchScreenState extends State<SearchScreen> {
 
     _loadRecentSearches();
 
+    SearchScreen._focusRequests.addListener(_serveFocusRequest);
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _searchController.text = widget.initialQuery!;
       _performSearch(widget.initialQuery!);
-    } else {
-      _searchFocusNode.requestFocus();
+    }
+    _serveFocusRequest();
+  }
+
+  /// The tab does not grab the keyboard on its own, only when asked.
+  void _serveFocusRequest() {
+    if (SearchScreen._served == SearchScreen._focusRequests.value) return;
+    SearchScreen._served = SearchScreen._focusRequests.value;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _searchFocusNode.requestFocus();
+    });
+  }
+
+  @override
+  void didUpdateWidget(SearchScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final query = widget.initialQuery;
+    if (query != null && query.isNotEmpty && query != oldWidget.initialQuery) {
+      _searchController.text = query;
+      _performSearch(query);
     }
   }
 
   @override
   void dispose() {
+    SearchScreen._focusRequests.removeListener(_serveFocusRequest);
     _debounceTimer?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
@@ -959,38 +985,6 @@ class _SearchScreenState extends State<SearchScreen> {
               _buildLocationActionChip('TP Cần Thơ', 'Cần Thơ'),
               _buildLocationActionChip('TP Hải Phòng', 'Hải Phòng'),
             ],
-          ),
-          const SizedBox(height: 24),
-
-          // 4. Tip Banner
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: context.palette.info.soft,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: context.palette.info.line),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.lightbulb_outline_rounded,
-                  color: context.palette.accent,
-                  size: 20,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Mẹo tìm việc: Kết hợp từ khóa công việc với trường địa điểm phía trên hoặc áp dụng bộ lọc mức lương để tìm kiếm cơ hội nhanh nhất.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: context.palette.accent,
-                      height: 1.4,
-                    ),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),

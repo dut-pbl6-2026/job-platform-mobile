@@ -24,8 +24,8 @@ void main() {
     await tester.pumpAndSettle(const Duration(seconds: 3));
 
     // Should navigate to LoginScreen
-    expect(find.text('Chào mừng trở lại!'), findsOneWidget);
     expect(find.text('Đăng nhập'), findsOneWidget);
+    expect(find.text('Quên mật khẩu?'), findsOneWidget);
   });
 
   testWidgets('RegisterScreen validates inputs properly', (
@@ -41,15 +41,23 @@ void main() {
     await tester.tap(find.byKey(const Key('register_role_user')));
     await tester.pumpAndSettle();
 
-    // Try submitting without filling any field
-    await tester.ensureVisible(find.text('Đăng ký Ứng viên'));
-    await tester.tap(find.text('Đăng ký Ứng viên'));
+    // Each step validates only its own fields.
+    await tester.tap(find.text('Tiếp tục'));
     await tester.pump();
-
-    // Verify validation errors are shown
     expect(find.text('Vui lòng nhập họ và tên'), findsOneWidget);
     expect(find.text('Vui lòng nhập email'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('register_name')), 'Nguyễn An');
+    await tester.enterText(
+      find.byKey(const Key('register_email')),
+      'an@example.com',
+    );
+    await tester.tap(find.text('Tiếp tục'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Đăng ký Ứng viên'));
+    await tester.pump();
     expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);
-    expect(find.text('Vui lòng xác nhận lại mật khẩu'), findsOneWidget);
+    expect(find.text('Từ 8 ký tự, có chữ hoa và chữ số'), findsOneWidget);
   });
 }

@@ -45,9 +45,9 @@ void main() {
         await tester.pumpWidget(const MaterialApp(home: PostJobScreen()));
         await tester.pumpAndSettle();
 
-        expect(find.text('Đăng / sửa tin tuyển dụng'), findsOneWidget);
+        expect(find.text('Đăng tin tuyển dụng'), findsOneWidget);
         expect(find.text('Tiêu đề vị trí'), findsOneWidget);
-        expect(find.text('Xem trước & Xuất bản tin'), findsOneWidget);
+        expect(find.text('Tiếp tục'), findsOneWidget);
       },
     );
 
@@ -66,14 +66,17 @@ void main() {
         expect(find.text('Hồ sơ ứng viên'), findsOneWidget);
         expect(find.text('Khoa Phạm'), findsOneWidget);
         expect(find.text('Nguyễn Minh Anh'), findsOneWidget);
-        expect(find.text('Xem hồ sơ Khoa Phạm'), findsOneWidget);
 
         // Open detail modal
-        await tester.tap(find.text('Xem hồ sơ Khoa Phạm'));
+        await tester.tap(find.text('Khoa Phạm'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Cập nhật trạng thái ứng tuyển:'), findsOneWidget);
-        expect(find.widgetWithText(ChoiceChip, 'Được nhận'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('candidate_status')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('status_option_Được nhận')),
+          findsOneWidget,
+        );
       },
     );
   });

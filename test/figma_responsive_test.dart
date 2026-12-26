@@ -59,8 +59,7 @@ void main() {
                 await tester.pumpAndSettle();
                 await tester.ensureVisible(find.byType(ElevatedButton));
                 expect(tester.takeException(), isNull);
-                await tester.ensureVisible(find.text('Đổi vai trò'));
-                await tester.tap(find.text('Đổi vai trò'));
+                await tester.binding.handlePopRoute();
                 await tester.pumpAndSettle();
               }
             }

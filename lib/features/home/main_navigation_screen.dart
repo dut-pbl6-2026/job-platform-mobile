@@ -74,6 +74,7 @@ class MainNavigationScreen extends StatefulWidget {
             icon: Icons.search_outlined,
             selectedIcon: Icons.search_rounded,
             routePath: AppRoutes.search,
+            branchIndex: 1,
             screenBuilder: _buildSearchScreen,
           ),
           RoleNavDestination(
@@ -81,6 +82,7 @@ class MainNavigationScreen extends StatefulWidget {
             icon: Icons.history_edu_outlined,
             selectedIcon: Icons.history_edu_rounded,
             routePath: AppRoutes.applications,
+            branchIndex: 2,
             screenBuilder: _buildApplicationHistoryScreen,
           ),
         ];
@@ -100,6 +102,7 @@ class MainNavigationScreen extends StatefulWidget {
             icon: Icons.search_outlined,
             selectedIcon: Icons.search_rounded,
             routePath: AppRoutes.search,
+            branchIndex: 1,
             screenBuilder: _buildSearchScreen,
           ),
           RoleNavDestination(
@@ -107,6 +110,7 @@ class MainNavigationScreen extends StatefulWidget {
             icon: Icons.work_outline_rounded,
             selectedIcon: Icons.work_rounded,
             routePath: AppRoutes.recruiterJobs,
+            branchIndex: 3,
             screenBuilder: _buildRecruiterJobsScreen,
           ),
         ];
@@ -126,6 +130,7 @@ class MainNavigationScreen extends StatefulWidget {
             icon: Icons.search_outlined,
             selectedIcon: Icons.search_rounded,
             routePath: AppRoutes.search,
+            branchIndex: 1,
             screenBuilder: _buildSearchScreen,
           ),
         ];
@@ -212,7 +217,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           initialLocation: branch == widget.navigationShell!.currentIndex,
         );
       } else {
-        context.push(item.routePath);
+        context.go(item.routePath);
       }
     } else {
       setState(() {
@@ -251,7 +256,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       } else if (widget.children != null &&
           shellIndex >= 0 &&
           shellIndex < widget.children!.length) {
-        resolvedBody = widget.children![shellIndex];
+        // Every branch stays mounted, so a tab keeps its filters and scroll.
+        resolvedBody = IndexedStack(
+          index: shellIndex,
+          children: [
+            for (var i = 0; i < widget.children!.length; i++)
+              TickerMode(enabled: i == shellIndex, child: widget.children![i]),
+          ],
+        );
       } else {
         resolvedBody = widget.navigationShell!;
       }

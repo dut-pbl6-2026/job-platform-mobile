@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/flow_parts.dart';
 import '../data/repositories/api_recruiter_repository.dart';
 import '../domain/models/recruiter_models.dart';
 import '../domain/repositories/recruiter_repository.dart';
@@ -26,7 +27,11 @@ class PostJobScreen extends StatefulWidget {
 }
 
 class _PostJobScreenState extends State<PostJobScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final _formKeys = [for (var i = 0; i < 3; i++) GlobalKey<FormState>()];
+  final _tried = [false, false, false];
+
+  /// Basics, conditions, description, then a read-only preview.
+  int _step = 0;
 
   late final IRecruiterRepository _repository;
 
@@ -116,35 +121,13 @@ class _PostJobScreenState extends State<PostJobScreen> {
     super.dispose();
   }
 
-  void _handleSubmit() {
-    if (!_formKey.currentState!.validate()) return;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-          _isEditMode ? 'Xác nhận cập nhật tin' : 'Xác nhận đăng tin',
-        ),
-        content: Text(
-          _isEditMode
-              ? 'Cập nhật tin tuyển dụng "${_titleController.text}" ngay bây giờ?'
-              : 'Tin tuyển dụng "${_titleController.text}" sẽ được xuất bản ngay sau khi xác nhận.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Xem lại'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext); // Close dialog
-              await _submitJob();
-            },
-            child: Text(_isEditMode ? 'Lưu thay đổi' : 'Xuất bản'),
-          ),
-        ],
-      ),
-    );
+  /// Primary action of every step; the preview is the confirmation.
+  Future<void> _next() async {
+    FocusScope.of(context).unfocus();
+    if (_step == 3) return _submitJob();
+    setState(() => _tried[_step] = true);
+    if (!_formKeys[_step].currentState!.validate()) return;
+    setState(() => _step++);
   }
 
   Future<void> _submitJob() async {
@@ -188,7 +171,8 @@ class _PostJobScreenState extends State<PostJobScreen> {
             ? 'Đã cập nhật tin tuyển dụng thành công!'
             : 'Tin tuyển dụng đã được đăng thành công!',
       );
-      Navigator.of(context).maybePop(true);
+      // `pop`, not `maybePop`: the saved form must not ask to be discarded.
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       final rawMsg = e.toString().replaceFirst('Exception: ', '').trim();
@@ -222,145 +206,246 @@ class _PostJobScreenState extends State<PostJobScreen> {
     onChanged: onChanged,
   );
 
+  bool get _isDirty {
+    final job = widget.initialJob;
+    return _titleController.text != (job?.title ?? '') ||
+        _locationController.text != (job?.location ?? '') ||
+        _salaryController.text != (job?.salary ?? '') ||
+        _descController.text != (job?.description ?? '') ||
+        _industryController.text != (job?.requirements ?? '') ||
+        _benefitsController.text != (job?.benefits ?? '');
+  }
+
   @override
-  Widget build(BuildContext context) {
-    const gap = SizedBox(height: AppSpace.lg);
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _isDirty,
+    busy: _isSubmitting,
+    previousStep: _step == 0 ? null : () => setState(() => _step--),
+    listenable: Listenable.merge([
+      _titleController,
+      _locationController,
+      _salaryController,
+      _descController,
+      _industryController,
+      _benefitsController,
+    ]),
+    child: _buildPage(context),
+  );
+
+  static const _stepNames = ['Cơ bản', 'Điều kiện', 'Mô tả', 'Xem trước'];
+
+  static const _experienceLabels = {
+    'Entry': 'Mới ra trường (Entry)',
+    'Mid': 'Trung cấp (Mid)',
+    'Senior': 'Cao cấp (Senior)',
+    'Lead': 'Trưởng nhóm (Lead)',
+  };
+
+  Widget _buildPage(BuildContext context) {
+    final preview = _step == 3;
     return Scaffold(
-      appBar: AppBar(title: const Text('Đăng / sửa tin tuyển dụng')),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpace.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.isPrototypeMode) ...[
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: StatusPill(
-                    'Bản thử nghiệm (Beta): tin được gửi lên hệ thống',
-                    tone: AppTone.warning,
-                  ),
+      appBar: AppBar(
+        title: Text(_isEditMode ? 'Sửa tin tuyển dụng' : 'Đăng tin tuyển dụng'),
+      ),
+      body: SingleChildScrollView(
+        // A fresh step starts at the top.
+        key: ValueKey(_step),
+        padding: const EdgeInsets.all(AppSpace.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            StepProgress(step: _step, total: 4, label: _stepNames[_step]),
+            const SizedBox(height: AppSpace.lg),
+            if (widget.isPrototypeMode) ...[
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: StatusPill(
+                  'Bản thử nghiệm (Beta): tin được gửi lên hệ thống',
+                  tone: AppTone.warning,
                 ),
-                gap,
-              ],
-              _buildField(
-                label: 'Tiêu đề vị trí',
-                controller: _titleController,
-                hint: 'Ví dụ: Senior UI/UX Designer',
-                validator: (v) =>
-                    v?.trim().isEmpty == true ? 'Vui lòng nhập tiêu đề' : null,
               ),
-              gap,
-              _buildField(
-                label: 'Địa điểm làm việc',
-                controller: _locationController,
-                hint: 'Ví dụ: Đà Nẵng · Hybrid',
-                validator: (v) =>
-                    v?.trim().isEmpty == true ? 'Vui lòng nhập địa điểm' : null,
-              ),
-              gap,
-              if (_categories.isNotEmpty) ...[
-                DropdownButtonFormField<JobCategoryItem>(
-                  key: const Key('post_job_category_dropdown'),
-                  // ignore: deprecated_member_use
-                  value: _selectedCategory,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Ngành nghề tuyển dụng',
-                  ),
-                  items: [
-                    for (final category in _categories)
-                      DropdownMenuItem(
-                        value: category,
-                        child: Text(category.name),
-                      ),
-                  ],
-                  onChanged: (val) => setState(() => _selectedCategory = val),
-                ),
-                gap,
-              ],
-              _dropdown(
-                label: 'Loại hình làm việc',
-                value: _employmentType,
-                items: const {
-                  'Toàn thời gian': 'Toàn thời gian',
-                  'Bán thời gian': 'Bán thời gian',
-                  'Hợp đồng': 'Hợp đồng',
-                  'Thực tập': 'Thực tập',
-                },
-                onChanged: (v) =>
-                    setState(() => _employmentType = v ?? _employmentType),
-              ),
-              gap,
-              _dropdown(
-                label: 'Cấp độ kinh nghiệm',
-                value: _experienceLevel,
-                items: const {
-                  'Entry': 'Mới ra trường (Entry)',
-                  'Mid': 'Trung cấp (Mid)',
-                  'Senior': 'Cao cấp (Senior)',
-                  'Lead': 'Trưởng nhóm (Lead)',
-                },
-                validator: (v) => v == null ? 'Vui lòng chọn cấp độ' : null,
-                onChanged: (v) =>
-                    setState(() => _experienceLevel = v ?? _experienceLevel),
-              ),
-              gap,
-              _buildField(
-                label: 'Mức lương & Tiền tệ',
-                controller: _salaryController,
-                hint: '15.000.000 – 25.000.000 ₫ hoặc Thỏa thuận',
-                validator: (v) {
-                  final trimmed = v?.trim() ?? '';
-                  if (trimmed.isEmpty) {
-                    return 'Vui lòng nhập mức lương';
-                  }
-                  final parsed = PostJobParams.parseSalaryInput(trimmed);
-                  if (parsed.isInvalidRange) {
-                    return 'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu';
-                  }
-                  return null;
-                },
-              ),
-              gap,
-              _buildField(
-                label: 'Mô tả công việc',
-                controller: _descController,
-                hint: 'Trách nhiệm công việc hằng ngày',
-                maxLines: 4,
-                validator: (v) =>
-                    v?.trim().isEmpty == true ? 'Vui lòng nhập mô tả' : null,
-              ),
-              gap,
-              _buildField(
-                label: 'Yêu cầu ứng viên',
-                controller: _industryController,
-                hint: 'Kỹ năng, công cụ, kinh nghiệm...',
-                maxLines: 3,
-              ),
-              gap,
-              _buildField(
-                label: 'Chế độ đãi ngộ & Phúc lợi',
-                controller: _benefitsController,
-                hint: 'Bảo hiểm, thưởng, ngày phép, đào tạo...',
-                maxLines: 3,
-              ),
+              const SizedBox(height: AppSpace.lg),
             ],
-          ),
+            if (preview)
+              ..._preview(context)
+            else
+              Form(
+                key: _formKeys[_step],
+                autovalidateMode: _tried[_step]
+                    ? AutovalidateMode.onUserInteraction
+                    : AutovalidateMode.disabled,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: switch (_step) {
+                    0 => _basics(),
+                    1 => _conditions(),
+                    _ => _content(),
+                  },
+                ),
+              ),
+          ],
         ),
       ),
       bottomNavigationBar: KeyboardSafe(
         child: BottomActionBar(
-          child: ElevatedButton(
-            onPressed: _isSubmitting ? null : _handleSubmit,
-            child: _isSubmitting
-                ? const ButtonSpinner()
-                : const Text('Xem trước & Xuất bản tin'),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              key: const Key('post_job_primary'),
+              onPressed: _isSubmitting ? null : _next,
+              child: _isSubmitting
+                  ? const ButtonSpinner()
+                  : Text(
+                      !preview
+                          ? 'Tiếp tục'
+                          : _isEditMode
+                          ? 'Lưu thay đổi'
+                          : 'Xuất bản',
+                    ),
+            ),
           ),
         ),
       ),
     );
+  }
+
+  static const _gap = SizedBox(height: AppSpace.lg);
+
+  List<Widget> _basics() => [
+    _buildField(
+      label: 'Tiêu đề vị trí',
+      controller: _titleController,
+      hint: 'Ví dụ: Senior UI/UX Designer',
+      validator: (v) =>
+          v?.trim().isEmpty == true ? 'Vui lòng nhập tiêu đề' : null,
+    ),
+    _gap,
+    _buildField(
+      label: 'Địa điểm làm việc',
+      controller: _locationController,
+      hint: 'Ví dụ: Đà Nẵng · Hybrid',
+      validator: (v) =>
+          v?.trim().isEmpty == true ? 'Vui lòng nhập địa điểm' : null,
+    ),
+    _gap,
+    if (_categories.isNotEmpty) ...[
+      DropdownButtonFormField<JobCategoryItem>(
+        key: const Key('post_job_category_dropdown'),
+        // ignore: deprecated_member_use
+        value: _selectedCategory,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Ngành nghề tuyển dụng'),
+        items: [
+          for (final category in _categories)
+            DropdownMenuItem(value: category, child: Text(category.name)),
+        ],
+        onChanged: (val) => setState(() => _selectedCategory = val),
+      ),
+      _gap,
+    ],
+    _dropdown(
+      label: 'Loại hình làm việc',
+      value: _employmentType,
+      items: const {
+        'Toàn thời gian': 'Toàn thời gian',
+        'Bán thời gian': 'Bán thời gian',
+        'Hợp đồng': 'Hợp đồng',
+        'Thực tập': 'Thực tập',
+      },
+      onChanged: (v) => setState(() => _employmentType = v ?? _employmentType),
+    ),
+  ];
+
+  List<Widget> _conditions() => [
+    _dropdown(
+      label: 'Cấp độ kinh nghiệm',
+      value: _experienceLevel,
+      items: _experienceLabels,
+      validator: (v) => v == null ? 'Vui lòng chọn cấp độ' : null,
+      onChanged: (v) =>
+          setState(() => _experienceLevel = v ?? _experienceLevel),
+    ),
+    _gap,
+    _buildField(
+      label: 'Mức lương & Tiền tệ',
+      controller: _salaryController,
+      hint: '15.000.000 – 25.000.000 ₫',
+      validator: (v) {
+        final trimmed = v?.trim() ?? '';
+        if (trimmed.isEmpty) return 'Vui lòng nhập mức lương';
+        if (PostJobParams.parseSalaryInput(trimmed).isInvalidRange) {
+          return 'Mức lương tối đa phải lớn hơn hoặc bằng mức lương tối thiểu';
+        }
+        return null;
+      },
+    ),
+  ];
+
+  List<Widget> _content() => [
+    _buildField(
+      label: 'Mô tả công việc',
+      controller: _descController,
+      hint: 'Trách nhiệm công việc hằng ngày',
+      maxLines: 4,
+      validator: (v) =>
+          v?.trim().isEmpty == true ? 'Vui lòng nhập mô tả' : null,
+    ),
+    _gap,
+    _buildField(
+      label: 'Yêu cầu ứng viên',
+      controller: _industryController,
+      hint: 'Kỹ năng, công cụ, kinh nghiệm...',
+      maxLines: 3,
+    ),
+    _gap,
+    _buildField(
+      label: 'Chế độ đãi ngộ & Phúc lợi',
+      controller: _benefitsController,
+      hint: 'Bảo hiểm, thưởng, ngày phép, đào tạo...',
+      maxLines: 3,
+    ),
+  ];
+
+  /// What candidates will read, as typed.
+  List<Widget> _preview(BuildContext context) {
+    final category = _selectedCategory?.name;
+    return [
+      Text(_titleController.text.trim(), style: context.text.headlineSmall),
+      const SizedBox(height: AppSpace.sm),
+      InfoRow(
+        icon: Icons.location_on_outlined,
+        value: _locationController.text.trim(),
+      ),
+      InfoRow(
+        icon: Icons.payments_outlined,
+        value: _salaryController.text.trim(),
+      ),
+      const SizedBox(height: AppSpace.sm),
+      Wrap(
+        spacing: AppSpace.sm,
+        runSpacing: AppSpace.xs,
+        children: [
+          StatusPill(_employmentType, tone: AppTone.info),
+          StatusPill(
+            _experienceLabels[_experienceLevel] ?? '',
+            tone: AppTone.info,
+          ),
+          if (category != null) StatusPill(category),
+        ],
+      ),
+      for (final (title, controller) in [
+        ('Mô tả công việc', _descController),
+        ('Yêu cầu ứng viên', _industryController),
+        ('Chế độ đãi ngộ & Phúc lợi', _benefitsController),
+      ])
+        if (controller.text.trim().isNotEmpty) ...[
+          const SizedBox(height: AppSpace.md),
+          SectionCard(
+            title: title,
+            child: Text(controller.text.trim(), style: context.text.bodyMedium),
+          ),
+        ],
+    ];
   }
 
   Widget _buildField({

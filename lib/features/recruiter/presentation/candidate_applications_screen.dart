@@ -194,50 +194,90 @@ class _CandidateApplicationsScreenState
   }
 
   Widget _card(CandidateApplication candidate) => SectionCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(candidate.name, style: context.text.titleMedium),
-        Text(
-          [
-            candidate.title,
-            if (candidate.experience.isNotEmpty) candidate.experience,
-          ].join(' · '),
-          style: context.text.bodySmall,
-        ),
-        const SizedBox(height: AppSpace.sm),
-        Wrap(
-          spacing: AppSpace.sm,
-          runSpacing: AppSpace.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
+    padding: EdgeInsets.zero,
+    child: InkWell(
+      key: Key('candidate_card_${candidate.id}'),
+      onTap: () => _open(candidate),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpace.lg),
+        child: Row(
           children: [
-            StatusPill(
-              candidate.status,
-              tone: applicationStatusTone(candidate.status),
-            ),
-            StatusPill(
-              candidate.isScorePending
-                  ? 'Đang chấm điểm AI...'
-                  : 'Điểm phù hợp AI: ${candidate.matchScore}%',
-              tone: AppTone.info,
-            ),
-            if (candidate.appliedDate.isNotEmpty)
-              MetaText(
-                Icons.schedule_rounded,
-                FormatUtils.formatIsoText(candidate.appliedDate),
+            _score(candidate),
+            const SizedBox(width: AppSpace.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(candidate.name, style: context.text.titleMedium),
+                  Text(
+                    [
+                      candidate.title,
+                      if (candidate.experience.isNotEmpty) candidate.experience,
+                    ].join(' · '),
+                    style: context.text.bodySmall,
+                  ),
+                  const SizedBox(height: AppSpace.sm),
+                  Wrap(
+                    spacing: AppSpace.sm,
+                    runSpacing: AppSpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      StatusPill(
+                        candidate.status,
+                        tone: applicationStatusTone(candidate.status),
+                      ),
+                      if (candidate.appliedDate.isNotEmpty)
+                        MetaText(
+                          Icons.schedule_rounded,
+                          FormatUtils.formatIsoText(candidate.appliedDate),
+                        ),
+                    ],
+                  ),
+                ],
               ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: context.palette.muted),
           ],
         ),
-        const SizedBox(height: AppSpace.md),
-        OutlinedButton(
-          onPressed: () => _open(candidate),
-          child: Text(
-            'Xem hồ sơ ${candidate.name}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+      ),
     ),
   );
+
+  Widget _score(CandidateApplication candidate) {
+    final pending = candidate.isScorePending;
+    final colors = context.tone(AppTone.info);
+    return Semantics(
+      label: pending
+          ? 'Đang chấm điểm AI...'
+          : 'Điểm phù hợp AI: ${candidate.matchScore}%',
+      excludeSemantics: true,
+      child: Container(
+        width: 56,
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+        decoration: BoxDecoration(
+          color: colors.soft,
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          border: Border.all(color: colors.line),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (pending)
+              Icon(Icons.hourglass_top_rounded, size: 20, color: colors.ink)
+            else
+              Text(
+                '${candidate.matchScore}%',
+                style: context.text.titleMedium?.copyWith(color: colors.ink),
+              ),
+            Text(
+              pending ? 'Đang chấm' : 'Phù hợp',
+              textAlign: TextAlign.center,
+              style: context.text.labelSmall?.copyWith(color: colors.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

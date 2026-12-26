@@ -333,7 +333,10 @@ class _CvScreenState extends State<CvScreen> {
         title: 'Chưa có nội dung CV',
         message: 'CV được dựng từ hồ sơ của bạn. Hãy cập nhật hồ sơ trước.',
         action: FilledButton(
-          onPressed: () => context.push(AppRoutes.profile),
+          onPressed: () async {
+            await context.push(AppRoutes.profile);
+            if (mounted) await _load();
+          },
           child: const Text('Cập nhật hồ sơ'),
         ),
       );
