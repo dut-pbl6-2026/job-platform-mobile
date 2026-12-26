@@ -88,7 +88,7 @@ The platform supports 3 primary user groups according to the SRS:
 ## 4. Coding Standards & Conventions
 
 ### 4.1 Dart & Flutter Best Practices
-- **Dart SDK:** `^3.13.1` (or compatible). Use modern Dart features: patterns, switch expressions, exhaustiveness checking on enums.
+- **Dart SDK:** `^3.8.1` (Flutter is pinned in `mise.toml`). Use modern Dart features: patterns, switch expressions, exhaustiveness checking on enums.
 - **Immutability:** Domain models must be `@immutable` with `final` fields, `const` constructors, and `copyWith()` implementations.
 - **Const Correctness:** Use `const` widgets wherever possible to optimize Flutter rebuild cycles.
 - **Async & Lifecycle:** Always verify `if (!mounted) return;` before calling `setState()` or interacting with `BuildContext` across asynchronous gaps.

@@ -4,8 +4,7 @@
 // interceptors and gateway base URL) against a running stack:
 //   health -> register/login -> job search -> apply -> logout
 //
-// Start the stack first:
-//   cd job-platform-infra && ./scripts/dev-up.sh --with-job --with-search --with-app
+// Start the stack first (see the job-platform-infra README).
 // Then run (localhost; use http://10.0.2.2:5000 on an Android emulator):
 //   flutter test integration_test \
 //     --dart-define=FLUTTER_API_URL=http://localhost:5000
