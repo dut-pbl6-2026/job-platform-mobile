@@ -5,7 +5,6 @@ import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_parts.dart';
 import '../../core/widgets/flow_parts.dart';
-import '../../core/widgets/vialo_brand.dart';
 import '../../core/error/error_mapper.dart';
 import 'data/repositories/api_auth_repository.dart';
 import 'domain/models/user_model.dart';
@@ -28,8 +27,7 @@ const String recruiterReadyNotice =
 /// Features:
 /// - Full name input with validation
 /// - Email input with format validation
-/// - Password and Confirm Password with visibility toggle
-/// - Role selection (User / Recruiter) using Material 3 SegmentedButton
+/// - Steps: role, identity (name, email, invite code), password with toggle
 /// - Client-side validation
 /// - MockAuthRepository integration (with simulated 2s delay)
 /// - Navigation to Home on success
@@ -43,85 +41,62 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _formKey = GlobalKey<FormState>();
+  final _formKeys = [GlobalKey<FormState>(), GlobalKey<FormState>()];
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _confirmPasswordController = TextEditingController();
   final _inviteCodeController = TextEditingController();
 
   late final IAuthRepository _authRepository;
   UserRole _selectedRole = UserRole.user;
-  bool _isPasswordVisible = false;
-  bool _isConfirmPasswordVisible = false;
   bool _isLoading = false;
-  bool _showForm = false;
-  double _passwordStrength = 0.0;
-  String _passwordStrengthLabel = '';
-  Color? _passwordStrengthColor;
+
+  /// Null on the role step, then 0 (who you are) and 1 (password).
+  int? _step;
+  final _tried = [false, false];
+  String? _error;
 
   @override
   void initState() {
     super.initState();
     _authRepository = widget.authRepository ?? ApiAuthRepository();
-    _passwordController.addListener(_onPasswordChanged);
-  }
-
-  /// Recalculate password strength on every keystroke.
-  void _onPasswordChanged() {
-    final password = _passwordController.text;
-    final result = _calculatePasswordStrength(password);
-    setState(() {
-      _passwordStrength = result.strength;
-      _passwordStrengthLabel = result.label;
-      _passwordStrengthColor = result.color;
-    });
-  }
-
-  /// Evaluate password strength based on 5 criteria:
-  /// length ≥ 8, has uppercase, has lowercase, has digit, has special char.
-  /// Returns a normalized score (0.0–1.0) with label and color.
-  ({double strength, String label, Color color}) _calculatePasswordStrength(
-    String password,
-  ) {
-    if (password.isEmpty) {
-      return (strength: 0.0, label: '', color: context.palette.muted);
-    }
-
-    int score = 0;
-    if (password.length >= 8) score++;
-    if (RegExp(r'[A-Z]').hasMatch(password)) score++;
-    if (RegExp(r'[a-z]').hasMatch(password)) score++;
-    if (RegExp(r'\d').hasMatch(password)) score++;
-    if (RegExp(r'[!@#\$%^&*(),.?":{}|<>]').hasMatch(password)) score++;
-
-    return switch (score) {
-      1 => (strength: 0.2, label: 'Rất yếu', color: context.palette.danger.ink),
-      2 => (strength: 0.4, label: 'Yếu', color: context.palette.danger.ink),
-      3 => (
-        strength: 0.6,
-        label: 'Trung bình',
-        color: context.palette.warning.ink,
-      ),
-      4 => (strength: 0.8, label: 'Mạnh', color: context.palette.accent),
-      5 => (
-        strength: 1.0,
-        label: 'Rất mạnh',
-        color: context.palette.success.ink,
-      ),
-      _ => (strength: 0.0, label: '', color: context.palette.muted),
-    };
   }
 
   @override
   void dispose() {
-    _passwordController.removeListener(_onPasswordChanged);
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
-    _confirmPasswordController.dispose();
     _inviteCodeController.dispose();
     super.dispose();
+  }
+
+  bool get _isDirty => [
+    _nameController,
+    _emailController,
+    _passwordController,
+    _inviteCodeController,
+  ].any((c) => c.text.isNotEmpty);
+
+  void _previousStep() => setState(() {
+    _step = _step == 0 ? null : _step! - 1;
+    _error = null;
+  });
+
+  /// Primary action of both form steps.
+  Future<void> _next() async {
+    final step = _step!;
+    setState(() {
+      _tried[step] = true;
+      _error = null;
+    });
+    if (!_formKeys[step].currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    if (step == 0) {
+      setState(() => _step = 1);
+    } else {
+      await _handleRegister();
+    }
   }
 
   /// Validate full name
@@ -160,17 +135,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  /// Validate password confirmation
-  String? _validateConfirmPassword(String? value) {
-    if (value == null || value.isEmpty) {
-      return 'Vui lòng xác nhận lại mật khẩu';
-    }
-    if (value != _passwordController.text) {
-      return 'Mật khẩu xác nhận không khớp';
-    }
-    return null;
-  }
-
   /// Validate the invite code for recruiter (SRS AUTH-01-09). Dashes and case are ignored.
   String? _validateInviteCode(String? value) {
     if (_selectedRole != UserRole.recruiter) return null;
@@ -182,8 +146,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   /// Handle register submit
   Future<void> _handleRegister() async {
-    if (!_formKey.currentState!.validate()) return;
-
+    if (_isLoading) return;
     setState(() => _isLoading = true);
 
     try {
@@ -233,374 +196,223 @@ class _RegisterScreenState extends State<RegisterScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
-        final msg = failureMessage(e, fallback: genericFailureMessage);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Đăng ký thất bại: $msg'),
-            backgroundColor: context.palette.danger.ink,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        );
+        setState(() {
+          _isLoading = false;
+          _error =
+              'Đăng ký thất bại: '
+              '${failureMessage(e, fallback: genericFailureMessage)}';
+        });
       }
     }
   }
 
   @override
   Widget build(BuildContext context) => FlowGuard(
-    isDirty: () => false,
+    isDirty: () => _isDirty,
+    listenable: Listenable.merge([
+      _nameController,
+      _emailController,
+      _passwordController,
+      _inviteCodeController,
+    ]),
     busy: _isLoading,
-    previousStep: _showForm ? () => setState(() => _showForm = false) : null,
+    previousStep: _step == null ? null : _previousStep,
     child: _buildPage(context),
   );
 
-  Widget _buildPage(BuildContext context) => AuthLayout(
-    bottom: _showForm ? _buildSubmitButton() : null,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const VialoLogo(height: 32),
-            if (_showForm)
-              TextButton(
-                onPressed: _isLoading
-                    ? null
-                    : () => setState(() => _showForm = false),
-                child: const Text('Đổi vai trò'),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text(
-          !_showForm
-              ? 'Tạo tài khoản'
-              : _selectedRole == UserRole.user
-              ? 'Đăng ký ứng viên'
-              : 'Đăng ký nhà tuyển dụng',
-          style: context.text.headlineSmall,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          !_showForm
-              ? 'Bắt đầu bằng cách cho chúng tôi biết bạn là ai.'
-              : _selectedRole == UserRole.user
-              ? 'Tạo hồ sơ để tìm công việc phù hợp.'
-              : 'Tạo tài khoản để đăng tin và tìm ứng viên.',
-          style: context.text.bodyMedium?.copyWith(
-            color: context.palette.muted,
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (!_showForm) _buildRoleSelector() else _buildRegisterForm(),
-        const SizedBox(height: 24),
-        _buildLoginLink(),
-        const SizedBox(height: 4),
-        Center(
-          child: TextButton(
-            key: const Key('register_company_signup_link'),
-            onPressed: () => context.push(AppRoutes.companySignUp),
-            child: const Text(
-              'Bạn đại diện cho doanh nghiệp? Đăng ký công ty',
-              textAlign: TextAlign.center,
+  Widget _buildPage(BuildContext context) {
+    final step = _step;
+    final compact = keyboardOpen(context);
+    return AuthLayout(
+      title: step == null
+          ? 'Tạo tài khoản'
+          : _selectedRole == UserRole.user
+          ? 'Đăng ký ứng viên'
+          : 'Đăng ký nhà tuyển dụng',
+      progress: step == null
+          ? null
+          : StepProgress(
+              step: step,
+              total: 2,
+              label: step == 0 ? 'Thông tin' : 'Mật khẩu',
             ),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _buildRoleSelector() => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text('Bạn là ai?', style: context.text.titleMedium),
-      const SizedBox(height: 12),
-      for (final role in [UserRole.user, UserRole.recruiter]) ...[
-        Material(
-          color: role == _selectedRole
-              ? context.palette.info.soft
-              : context.palette.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.panel),
-            side: BorderSide(
-              color: role == _selectedRole
-                  ? context.palette.accent
-                  : context.palette.rule,
-            ),
-          ),
-          child: InkWell(
-            key: Key('register_role_${role.name}'),
-            borderRadius: BorderRadius.circular(AppRadius.panel),
-            onTap: () => setState(() {
-              _selectedRole = role;
-              _showForm = true;
-            }),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 100),
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            role.displayName,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: role == _selectedRole
-                                  ? context.palette.accent
-                                  : context.palette.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            role == UserRole.user
-                                ? 'Tìm kiếm và ứng tuyển việc làm phù hợp.'
-                                : 'Đăng tin và tìm kiếm ứng viên.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: context.palette.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      Icons.arrow_forward,
-                      color: context.palette.accent,
-                      size: 20,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-      ],
-    ],
-  );
-
-  Widget _buildRegisterForm() => AutofillGroup(
-    child: Form(
-      key: _formKey,
+      bottom: step == null ? null : _buildSubmitButton(step),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AuthField(
-            label: 'Họ và tên',
-            child: TextFormField(
-              controller: _nameController,
-              autofillHints: const [AutofillHints.name],
-              textInputAction: TextInputAction.next,
-              enabled: !_isLoading,
-              validator: _validateName,
-              decoration: const InputDecoration(hintText: 'Nhập họ và tên'),
-            ),
-          ),
-          const SizedBox(height: 10),
-          AuthField(
-            label: 'Email',
-            child: TextFormField(
-              controller: _emailController,
-              autofillHints: const [AutofillHints.email],
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              enabled: !_isLoading,
-              validator: _validateEmail,
-              decoration: const InputDecoration(hintText: 'Nhập email của bạn'),
-            ),
-          ),
-          const SizedBox(height: 10),
-          AuthField(
-            label: 'Mật khẩu',
-            child: TextFormField(
-              controller: _passwordController,
-              autofillHints: const [AutofillHints.newPassword],
-              obscureText: !_isPasswordVisible,
-              textInputAction: TextInputAction.next,
-              enabled: !_isLoading,
-              validator: _validatePassword,
-              decoration: InputDecoration(
-                hintText: 'Tạo mật khẩu',
-                suffixIcon: IconButton(
-                  tooltip: _isPasswordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu',
-                  onPressed: () =>
-                      setState(() => _isPasswordVisible = !_isPasswordVisible),
-                  icon: Icon(
-                    _isPasswordVisible
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (_passwordController.text.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _buildPasswordStrengthIndicator(),
-          ],
-          const SizedBox(height: 10),
-          AuthField(
-            label: 'Xác nhận mật khẩu',
-            child: TextFormField(
-              controller: _confirmPasswordController,
-              obscureText: !_isConfirmPasswordVisible,
-              textInputAction: TextInputAction.done,
-              enabled: !_isLoading,
-              validator: _validateConfirmPassword,
-              onFieldSubmitted: (_) => _handleRegister(),
-              decoration: InputDecoration(
-                hintText: 'Nhập lại mật khẩu',
-                suffixIcon: IconButton(
-                  tooltip: _isConfirmPasswordVisible
-                      ? 'Ẩn mật khẩu'
-                      : 'Hiện mật khẩu',
-                  onPressed: () => setState(
-                    () =>
-                        _isConfirmPasswordVisible = !_isConfirmPasswordVisible,
-                  ),
-                  icon: Icon(
-                    _isConfirmPasswordVisible
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (_selectedRole == UserRole.recruiter) ...[
-            const SizedBox(height: 10),
-            AuthField(
-              label: 'Mã mời của công ty',
-              child: TextFormField(
-                controller: _inviteCodeController,
-                enabled: !_isLoading,
-                textCapitalization: TextCapitalization.characters,
-                validator: _validateInviteCode,
-                decoration: const InputDecoration(
-                  hintText: 'XXXX-XXXX-XXXX',
-                  helperText:
-                      'Mã mời chỉ dùng được với đúng email công ty đã cấp ở trên.',
-                  helperMaxLines: 2,
+          if (step == null)
+            _buildRoleSelector()
+          else if (step == 0)
+            _buildIdentityForm()
+          else
+            _buildPasswordForm(),
+          if (step != 1 && !compact) ...[
+            const SizedBox(height: AppSpace.sm),
+            _buildLoginLink(),
+            Center(
+              child: TextButton(
+                key: const Key('register_company_signup_link'),
+                onPressed: () => context.push(AppRoutes.companySignUp),
+                child: const Text(
+                  'Doanh nghiệp? Đăng ký công ty',
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
           ],
         ],
       ),
-    ),
-  );
-  Widget _buildPasswordStrengthIndicator() {
-    final password = _passwordController.text;
+    );
+  }
 
-    // Individual criteria checks for the checklist
-    final hasMinLength = password.length >= 8;
-    final hasUppercase = RegExp(r'[A-Z]').hasMatch(password);
-    final hasDigit = RegExp(r'\d').hasMatch(password);
-    final hasSpecialChar = RegExp(
-      r'[!@#\$%^&*(),.?":{}|<>]',
-    ).hasMatch(password);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Animated strength bar
-        Row(
-          children: [
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: _passwordStrength),
-                  duration: const Duration(milliseconds: 300),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, value, _) {
-                    return LinearProgressIndicator(
-                      value: value,
-                      minHeight: 6,
-                      backgroundColor: context.palette.rule,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        _passwordStrengthColor ?? context.palette.muted,
-                      ),
-                    );
-                  },
-                ),
+  Widget _buildRoleSelector() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final role in [UserRole.user, UserRole.recruiter]) ...[
+        Material(
+          color: context.palette.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.panel),
+            side: BorderSide(color: context.palette.control),
+          ),
+          child: InkWell(
+            key: Key('register_role_${role.name}'),
+            borderRadius: BorderRadius.circular(AppRadius.panel),
+            onTap: () => setState(() {
+              _selectedRole = role;
+              _step = 0;
+            }),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.lg),
+              child: Row(
+                children: [
+                  Icon(
+                    role == UserRole.user
+                        ? Icons.person_search_outlined
+                        : Icons.business_center_outlined,
+                    size: 28,
+                    color: context.palette.accent,
+                  ),
+                  const SizedBox(width: AppSpace.lg),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(role.displayName, style: context.text.titleMedium),
+                        Text(
+                          role == UserRole.user ? 'Tìm việc làm' : 'Tuyển dụng',
+                          style: context.text.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right, color: context.palette.muted),
+                ],
               ),
             ),
-            if (_passwordStrengthLabel.isNotEmpty) ...[
-              const SizedBox(width: 12),
-              Text(
-                _passwordStrengthLabel,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: _passwordStrengthColor,
-                ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+      ],
+    ],
+  );
+
+  Widget _form(int step, List<Widget> children) => AutofillGroup(
+    child: Form(
+      key: _formKeys[step],
+      autovalidateMode: _tried[step]
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
+
+  Widget _buildIdentityForm() => _form(0, [
+    AuthField(
+      label: 'Họ và tên',
+      child: TextFormField(
+        key: const Key('register_name'),
+        controller: _nameController,
+        autofillHints: const [AutofillHints.name],
+        textInputAction: TextInputAction.next,
+        validator: _validateName,
+        decoration: const InputDecoration(hintText: 'Nhập họ và tên'),
+      ),
+    ),
+    const SizedBox(height: AppSpace.md),
+    AuthField(
+      label: 'Email',
+      child: TextFormField(
+        key: const Key('register_email'),
+        controller: _emailController,
+        autofillHints: const [AutofillHints.email],
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: _selectedRole == UserRole.recruiter
+            ? TextInputAction.next
+            : TextInputAction.done,
+        validator: _validateEmail,
+        onFieldSubmitted: (_) {
+          if (_selectedRole != UserRole.recruiter) _next();
+        },
+        decoration: const InputDecoration(hintText: 'Nhập email của bạn'),
+      ),
+    ),
+    if (_selectedRole == UserRole.recruiter) ...[
+      const SizedBox(height: AppSpace.md),
+      AuthField(
+        label: 'Mã mời của công ty',
+        child: TextFormField(
+          key: const Key('register_invite_code'),
+          controller: _inviteCodeController,
+          textCapitalization: TextCapitalization.characters,
+          validator: _validateInviteCode,
+          onFieldSubmitted: (_) => _next(),
+          decoration: const InputDecoration(
+            hintText: 'XXXX-XXXX-XXXX',
+            helperText: 'Mã gắn với email ở trên',
+          ),
+        ),
+      ),
+    ],
+  ]);
+
+  Widget _buildPasswordForm() => _form(1, [
+    PasswordField(
+      fieldKey: const Key('register_password'),
+      label: 'Mật khẩu',
+      hint: 'Tạo mật khẩu',
+      controller: _passwordController,
+      validator: _validatePassword,
+      enabled: !_isLoading,
+      onSubmitted: _next,
+    ),
+    PasswordRule(_passwordController),
+  ]);
+
+  Widget _buildSubmitButton(int step) => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (_error != null) ...[
+        ErrorNote(_error!),
+        const SizedBox(height: AppSpace.sm),
+      ],
+      ElevatedButton(
+        onPressed: _isLoading ? null : _next,
+        child: _isLoading
+            ? const ButtonSpinner()
+            : Text(
+                step == 0
+                    ? 'Tiếp tục'
+                    : _selectedRole == UserRole.recruiter
+                    ? 'Đăng ký Nhà tuyển dụng'
+                    : 'Đăng ký Ứng viên',
               ),
-            ],
-          ],
-        ),
-
-        const SizedBox(height: 8),
-
-        // Per-criteria checklist
-        Wrap(
-          spacing: 16,
-          runSpacing: 4,
-          children: [
-            _buildCriteriaChip('≥ 8 ký tự', hasMinLength),
-            _buildCriteriaChip('Chữ hoa (A-Z)', hasUppercase),
-            _buildCriteriaChip('Chữ số (0-9)', hasDigit),
-            _buildCriteriaChip('Ký tự đặc biệt', hasSpecialChar),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Single criteria chip with check/cross icon.
-  Widget _buildCriteriaChip(String label, bool passed) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(
-          passed ? Icons.check_circle_rounded : Icons.circle_outlined,
-          size: 14,
-          color: passed ? context.palette.success.ink : context.palette.muted,
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            color: passed ? context.palette.success.ink : context.palette.muted,
-            fontWeight: passed ? FontWeight.w500 : FontWeight.normal,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSubmitButton() => ElevatedButton(
-    onPressed: _isLoading ? null : _handleRegister,
-    child: _isLoading
-        ? const ButtonSpinner()
-        : Text(
-            _selectedRole == UserRole.recruiter
-                ? 'Đăng ký Nhà tuyển dụng'
-                : 'Đăng ký Ứng viên',
-          ),
+      ),
+    ],
   );
 
   Widget _buildLoginLink() {

@@ -7,6 +7,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
+import 'widgets/auth_layout.dart';
 import 'widgets/resend_verification_button.dart';
 
 /// Vietnamese copy for the verify-email screen. The web app has the same states
@@ -19,8 +20,6 @@ const String invalidLinkMessage =
     'Liên kết xác minh không hợp lệ, đã hết hạn hoặc đã được sử dụng.';
 const String genericVerifyFailedMessage =
     'Xác thực thất bại. Vui lòng thử lại.';
-const String resendPromptMessage =
-    'Nhập email của bạn để nhận liên kết xác minh mới.';
 const String resendEmailLabel = 'Email';
 const String resendEmailInvalidMessage = 'Email không hợp lệ';
 const String retryLabel = 'Thử lại';
@@ -121,27 +120,15 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text(verifyEmailTitle)),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              switch (_state) {
-                _VerifyState.verifying => _buildVerifying(),
-                _VerifyState.verified => _buildVerified(),
-                _VerifyState.invalid => _buildInvalid(),
-                _VerifyState.retryable => _buildRetryable(),
-              },
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => AuthLayout(
+    title: verifyEmailTitle,
+    child: switch (_state) {
+      _VerifyState.verifying => _buildVerifying(),
+      _VerifyState.verified => _buildVerified(),
+      _VerifyState.invalid => _buildInvalid(),
+      _VerifyState.retryable => _buildRetryable(),
+    },
+  );
 
   Widget _buildVerifying() {
     return const Column(
@@ -184,25 +171,31 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         const SizedBox(height: 16),
         const Text(invalidLinkMessage, textAlign: TextAlign.center),
         const SizedBox(height: 24),
-        const Text(resendPromptMessage),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _emailController,
-          keyboardType: TextInputType.emailAddress,
-          autofillHints: const [AutofillHints.email],
-          decoration: const InputDecoration(labelText: resendEmailLabel),
-          onChanged: (value) => setState(() => _resendEmail = value.trim()),
+        AuthField(
+          label: resendEmailLabel,
+          child: TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            decoration: const InputDecoration(
+              hintText: 'Email để nhận liên kết mới',
+            ),
+            onChanged: (value) => setState(() => _resendEmail = value.trim()),
+          ),
         ),
         const SizedBox(height: 12),
-        if (_resendEmail.isEmpty)
-          const SizedBox.shrink()
-        else if (!_emailPattern.hasMatch(_resendEmail))
+        if (_resendEmail.isNotEmpty &&
+            !_emailPattern.hasMatch(_resendEmail)) ...[
           Text(
             resendEmailInvalidMessage,
             style: TextStyle(fontSize: 13, color: context.palette.danger.ink),
-          )
-        else
-          ResendVerificationButton(email: _resendEmail, authRepository: _repo),
+          ),
+          const SizedBox(height: 8),
+        ],
+        ResendVerificationButton(
+          email: _emailPattern.hasMatch(_resendEmail) ? _resendEmail : '',
+          authRepository: _repo,
+        ),
         const SizedBox(height: 16),
         TextButton(
           onPressed: () => context.go(AppRoutes.login),

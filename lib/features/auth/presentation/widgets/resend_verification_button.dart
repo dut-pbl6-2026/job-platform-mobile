@@ -22,8 +22,14 @@ class ResendVerificationButton extends StatefulWidget {
     super.key,
     required this.email,
     required this.authRepository,
+    this.compact = false,
   });
 
+  /// A text action inside a banner instead of a full outlined button.
+  final bool compact;
+
+  /// Blank while the user has not typed a usable address: the button is shown
+  /// but disabled.
   final String email;
   final IAuthRepository authRepository;
 
@@ -95,16 +101,25 @@ class _ResendVerificationButtonState extends State<ResendVerificationButton> {
 
   @override
   Widget build(BuildContext context) {
-    final canSend = !_sending && _cooldown <= 0;
+    final canSend = !_sending && _cooldown <= 0 && widget.email.isNotEmpty;
     final label = _sending
         ? 'Đang gửi…'
         : _cooldown > 0
         ? 'Gửi lại sau $_cooldown giây'
         : 'Gửi lại email xác minh';
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: widget.compact
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.stretch,
       children: [
-        OutlinedButton(onPressed: canSend ? _send : null, child: Text(label)),
+        if (widget.compact)
+          TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: canSend ? _send : null,
+            child: Text(label),
+          )
+        else
+          OutlinedButton(onPressed: canSend ? _send : null, child: Text(label)),
         if (_notice != null) ...[
           const SizedBox(height: 8),
           Text(

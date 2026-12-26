@@ -27,7 +27,11 @@ class LoginScreen extends StatefulWidget {
     this.authRepository,
     this.verificationEmail,
     this.notice,
+    this.returnTo,
   });
+
+  /// Where the guest was heading, for example the job they wanted to apply to.
+  final String? returnTo;
 
   final IAuthRepository? authRepository;
 
@@ -49,9 +53,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
 
   late final IAuthRepository _authRepository;
-  bool _isPasswordVisible = false;
   bool _rememberMe = false;
   bool _isLoading = false;
+  bool _submitted = false;
+  String? _error;
 
   @override
   void initState() {
@@ -88,8 +93,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   /// Handle login submission
   Future<void> _handleLogin() async {
-    if (_isLoading || !_formKey.currentState!.validate()) return;
+    if (_isLoading) return;
+    setState(() {
+      _submitted = true;
+      _error = null;
+    });
+    if (!_formKey.currentState!.validate()) return;
 
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
 
     try {
@@ -114,130 +125,104 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
 
-        context.go(AppRoutes.home);
+        context.go(widget.returnTo ?? AppRoutes.home);
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isLoading = false);
-        final msg = failureMessage(e, fallback: genericFailureMessage);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Đăng nhập thất bại: $msg'),
-            backgroundColor: context.palette.danger.ink,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        );
+        setState(() {
+          _isLoading = false;
+          _error =
+              'Đăng nhập thất bại: '
+              '${failureMessage(e, fallback: genericFailureMessage)}';
+        });
       }
     }
   }
 
   @override
-  Widget build(BuildContext context) => AuthLayout(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const AuthBrand(),
-        const SizedBox(height: 28),
-        if (widget.notice != null) ...[
-          Text(
-            widget.notice!,
-            style: TextStyle(fontSize: 14, color: context.palette.muted),
+  Widget build(BuildContext context) {
+    final compact = keyboardOpen(context);
+    return AuthLayout(
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null) ...[
+            ErrorNote(_error!),
+            const SizedBox(height: AppSpace.sm),
+          ],
+          ElevatedButton(
+            onPressed: _isLoading ? null : _handleLogin,
+            child: _isLoading ? const ButtonSpinner() : const Text('Đăng nhập'),
           ),
-          const SizedBox(height: 14),
-        ] else if (widget.verificationEmail != null) ...[
-          Text(
-            registrationPendingVerificationMessage,
-            style: TextStyle(fontSize: 14, color: context.palette.muted),
-          ),
-          const SizedBox(height: 8),
-          ResendVerificationButton(
+        ],
+      ),
+      child: _buildForm(context, compact),
+    );
+  }
+
+  Widget _buildForm(BuildContext context, bool compact) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (!compact) ...[const AuthBrand(), const SizedBox(height: AppSpace.xl)],
+      if (widget.notice != null) ...[
+        _Banner(widget.notice!),
+        const SizedBox(height: AppSpace.md),
+      ] else if (widget.verificationEmail != null) ...[
+        _Banner(
+          registrationPendingVerificationMessage,
+          action: ResendVerificationButton(
             email: widget.verificationEmail!,
             authRepository: _authRepository,
-          ),
-          const SizedBox(height: 14),
-        ],
-        Center(
-          child: Text(
-            'Chào mừng trở lại!',
-            textAlign: TextAlign.center,
-            style: context.text.headlineSmall,
+            compact: true,
           ),
         ),
-        const SizedBox(height: 4),
-        Center(
-          child: Text(
-            'Đăng nhập để tiếp tục tìm kiếm công việc phù hợp với bạn.',
-            textAlign: TextAlign.center,
-            style: context.text.bodyMedium?.copyWith(
-              color: context.palette.muted,
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
-        AutofillGroup(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                AuthField(
-                  label: 'Email',
-                  child: TextFormField(
-                    controller: _emailController,
-                    autofillHints: const [AutofillHints.username],
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    validator: _validateEmail,
-                    enabled: !_isLoading,
-                    decoration: const InputDecoration(
-                      hintText: 'Nhập email của bạn',
-                      prefixIcon: Icon(Icons.email_outlined, size: 20),
-                    ),
+        const SizedBox(height: AppSpace.md),
+      ],
+      AutofillGroup(
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _submitted
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          child: Column(
+            children: [
+              AuthField(
+                label: 'Email',
+                child: TextFormField(
+                  controller: _emailController,
+                  autofillHints: const [AutofillHints.username],
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: _validateEmail,
+                  enabled: !_isLoading,
+                  decoration: const InputDecoration(
+                    hintText: 'Nhập email của bạn',
+                    prefixIcon: Icon(Icons.email_outlined, size: 20),
                   ),
                 ),
-                const SizedBox(height: 12),
-                AuthField(
-                  label: 'Mật khẩu',
-                  child: TextFormField(
-                    controller: _passwordController,
-                    autofillHints: const [AutofillHints.password],
-                    obscureText: !_isPasswordVisible,
-                    textInputAction: TextInputAction.done,
-                    validator: _validatePassword,
-                    enabled: !_isLoading,
-                    onFieldSubmitted: (_) => _handleLogin(),
-                    decoration: InputDecoration(
-                      hintText: 'Nhập mật khẩu',
-                      prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                      suffixIcon: IconButton(
-                        tooltip: _isPasswordVisible
-                            ? 'Ẩn mật khẩu'
-                            : 'Hiện mật khẩu',
-                        onPressed: () => setState(
-                          () => _isPasswordVisible = !_isPasswordVisible,
-                        ),
-                        icon: Icon(
-                          _isPasswordVisible
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpace.md),
+              PasswordField(
+                label: 'Mật khẩu',
+                hint: 'Nhập mật khẩu',
+                controller: _passwordController,
+                autofillHints: const [AutofillHints.password],
+                validator: _validatePassword,
+                enabled: !_isLoading,
+                onSubmitted: _handleLogin,
+              ),
+            ],
           ),
         ),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          children: [
-            Row(
+      ),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppSpace.sm,
+        children: [
+          MergeSemantics(
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Checkbox(
@@ -246,54 +231,71 @@ class _LoginScreenState extends State<LoginScreen> {
                       ? null
                       : (value) => setState(() => _rememberMe = value ?? false),
                 ),
-                const Text('Ghi nhớ đăng nhập', style: TextStyle(fontSize: 12)),
+                Text('Ghi nhớ đăng nhập', style: context.text.bodySmall),
               ],
             ),
+          ),
+          TextButton(
+            onPressed: () => context.push(AppRoutes.forgotPassword),
+            child: const Text('Quên mật khẩu?'),
+          ),
+        ],
+      ),
+      if (!compact) ...[
+        const SizedBox(height: AppSpace.sm),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Chưa có tài khoản?', style: context.text.bodySmall),
             TextButton(
-              onPressed: () => context.push(AppRoutes.forgotPassword),
-              child: const Text(
-                'Quên mật khẩu?',
-                style: TextStyle(fontSize: 13),
-              ),
+              onPressed: () => context.push(AppRoutes.register),
+              child: const Text('Đăng ký'),
             ),
           ],
-        ),
-        const SizedBox(height: 8),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(double.infinity, 48),
-          ),
-          onPressed: _isLoading ? null : _handleLogin,
-          child: _isLoading ? const ButtonSpinner() : const Text('Đăng nhập'),
-        ),
-        const SizedBox(height: 24),
-        Center(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                'Chưa có tài khoản?',
-                style: TextStyle(fontSize: 13, color: context.palette.muted),
-              ),
-              TextButton(
-                onPressed: () => context.push(AppRoutes.register),
-                child: const Text('Đăng ký'),
-              ),
-            ],
-          ),
         ),
         Center(
           child: TextButton(
             key: const Key('login_company_signup_link'),
             onPressed: () => context.push(AppRoutes.companySignUp),
             child: const Text(
-              'Bạn đại diện cho doanh nghiệp? Đăng ký công ty',
-              style: TextStyle(fontSize: 13),
+              'Doanh nghiệp? Đăng ký công ty',
+              textAlign: TextAlign.center,
             ),
           ),
         ),
       ],
-    ),
+    ],
   );
+}
+
+/// One compact notice above the form, with an optional text action.
+class _Banner extends StatelessWidget {
+  const _Banner(this.message, {this.action});
+
+  final String message;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.palette.info;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      decoration: BoxDecoration(
+        color: colors.soft,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        border: Border.all(color: colors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            message,
+            style: context.text.bodySmall?.copyWith(color: colors.ink),
+          ),
+          if (action != null) action! else const SizedBox(height: 6),
+        ],
+      ),
+    );
+  }
 }

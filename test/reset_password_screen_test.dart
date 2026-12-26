@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:job_platform_mobile/core/widgets/app_parts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:job_platform_mobile/core/router/app_router.dart';
 import 'package:job_platform_mobile/core/theme/app_theme.dart';
@@ -82,7 +83,8 @@ void main() {
 
     await _fill(tester, 'Abc12345');
 
-    expect(find.byType(SnackBar), findsOneWidget);
+    // Inline, above the button, where it does not time out.
+    expect(find.byType(ErrorNote), findsOneWidget);
     expect(find.text('login page'), findsNothing);
   });
 }

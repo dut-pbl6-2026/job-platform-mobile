@@ -15,121 +15,83 @@ void main() {
     mockPicker = MockCvPickerService();
   });
 
-  testWidgets(
-    'ApplyJobScreen renders job info, contact info, and file upload zone (MOB-01-04)',
-    (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: ApplyJobScreen(
-            jobId: 'job-fresh-1',
-            jobTitle: 'Senior Flutter Developer',
-            companyName: 'FPT Software',
-            applicationRepository: mockRepo,
-            cvPickerService: mockPicker,
-          ),
-        ),
-      );
-
-      // Verify Title & Job info
-      expect(find.text('Ứng tuyển việc làm'), findsOneWidget);
-      expect(find.text('Senior Flutter Developer'), findsOneWidget);
-      expect(find.text('FPT Software'), findsOneWidget);
-
-      // Verify Contact Info Section
-      expect(find.text('Thông tin liên hệ ứng viên'), findsOneWidget);
-
-      // Verify Upload Zone
-      expect(find.text('Chọn file CV từ thiết bị'), findsOneWidget);
-      expect(find.text('Thư giới thiệu (Cover letter)'), findsOneWidget);
-      expect(find.text('Nộp hồ sơ ứng tuyển'), findsOneWidget);
-    },
+  Widget screen(String jobId) => MaterialApp(
+    theme: AppTheme.lightTheme,
+    home: ApplyJobScreen(
+      jobId: jobId,
+      jobTitle: 'Senior Flutter Developer',
+      companyName: 'FPT Software',
+      applicationRepository: mockRepo,
+      cvPickerService: mockPicker,
+    ),
   );
 
-  testWidgets(
-    'ApplyJobScreen shows validation error if submitting without selecting CV',
-    (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+  final primary = find.byKey(const Key('apply_primary'));
+  bool enabled(WidgetTester tester) =>
+      tester.widget<ElevatedButton>(primary).onPressed != null;
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: ApplyJobScreen(
-            jobId: 'job-fresh-2',
-            jobTitle: 'Senior Flutter Developer',
-            companyName: 'FPT Software',
-            applicationRepository: mockRepo,
-            cvPickerService: mockPicker,
-          ),
-        ),
-      );
+  Future<void> next(WidgetTester tester) async {
+    await tester.tap(primary);
+    await tester.pumpAndSettle();
+  }
 
-      // Ensure submit button is visible and tap it
-      final submitButton = find.text('Nộp hồ sơ ứng tuyển');
-      await tester.ensureVisible(submitButton);
-      await tester.tap(submitButton);
-      await tester.pumpAndSettle();
+  testWidgets('the first step asks only for the CV (MOB-01-04)', (
+    tester,
+  ) async {
+    await tester.pumpWidget(screen('job-fresh-1'));
+    await tester.pumpAndSettle();
 
-      // Verify error message is shown
-      expect(
-        find.text('Vui lòng tải lên file CV (PDF, DOC, DOCX) của bạn.'),
-        findsOneWidget,
-      );
-    },
-  );
+    expect(find.text('Ứng tuyển việc làm'), findsOneWidget);
+    expect(find.text('Senior Flutter Developer'), findsOneWidget);
+    expect(find.text('FPT Software'), findsOneWidget);
+    expect(find.text('Bước 1/3 · CV'), findsOneWidget);
+    expect(find.text('Chọn file CV từ thiết bị'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    // Nothing to continue with until a CV is chosen.
+    expect(enabled(tester), isFalse);
+  });
 
-  testWidgets(
-    'ApplyJobScreen picks CV, writes a cover letter, and submits successfully',
-    (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
+  testWidgets('CV, letter, review, then send', (tester) async {
+    await tester.pumpWidget(screen('job-fresh-3'));
+    await tester.tap(find.text('Chọn file CV từ thiết bị'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nguyen_Van_A_CV_Flutter_2026.pdf'), findsOneWidget);
+    await next(tester);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.lightTheme,
-          home: ApplyJobScreen(
-            jobId: 'job-fresh-3',
-            jobTitle: 'Senior Flutter Developer',
-            companyName: 'FPT Software',
-            applicationRepository: mockRepo,
-            cvPickerService: mockPicker,
-          ),
-        ),
-      );
+    expect(find.text('Bỏ qua'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Tôi quan tâm vị trí này.');
+    await tester.pumpAndSettle();
+    await next(tester);
 
-      // Tap CV Picker to choose file
-      final pickerFinder = find.text('Chọn file CV từ thiết bị');
-      await tester.ensureVisible(pickerFinder);
-      await tester.tap(pickerFinder);
-      await tester.pumpAndSettle();
+    expect(find.text('Bước 3/3 · Xem lại'), findsOneWidget);
+    expect(find.text('Tôi quan tâm vị trí này.'), findsOneWidget);
+    await tester.tap(primary);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
 
-      // Verify selected CV file is displayed
-      expect(find.text('Nguyen_Van_A_CV_Flutter_2026.pdf'), findsOneWidget);
+    // The sent form is gone: nothing left to submit twice.
+    expect(find.text('Ứng tuyển thành công!'), findsOneWidget);
+    expect(find.text('Xem lịch sử ứng tuyển'), findsOneWidget);
+    expect(primary, findsNothing);
+  });
 
-      await tester.enterText(
-        find.byType(TextField),
-        'Tôi quan tâm vị trí này.',
-      );
-      await tester.pumpAndSettle();
+  testWidgets('back goes one step, then asks before dropping the CV', (
+    tester,
+  ) async {
+    await tester.pumpWidget(screen('job-fresh-5'));
+    await tester.tap(find.text('Chọn file CV từ thiết bị'));
+    await tester.pumpAndSettle();
+    await next(tester);
 
-      // Tap submit button
-      final submitFinder = find.text('Nộp hồ sơ ứng tuyển');
-      await tester.ensureVisible(submitFinder);
-      await tester.tap(submitFinder);
-      await tester.pump(); // Start submission
-      await tester.pump(
-        const Duration(milliseconds: 700),
-      ); // Advance past mock network delay
-      await tester.pumpAndSettle(); // Settle dialog animation
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bước 1/3 · CV'), findsOneWidget);
 
-      // Verify Success Dialog is displayed
-      expect(find.text('Ứng tuyển thành công!'), findsOneWidget);
-      expect(find.text('Xem lịch sử ứng tuyển'), findsOneWidget);
-    },
-  );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Bỏ thay đổi?'), findsOneWidget);
+  });
 
   testWidgets(
     'ApplyJobScreen rejects CV files larger than 5MB or with unsupported extension (STORE-01-01, BUG-11)',
@@ -159,10 +121,7 @@ void main() {
         ),
       );
 
-      expect(
-        find.text('Hỗ trợ định dạng PDF, DOC, DOCX (Dung lượng tối đa 5MB)'),
-        findsOneWidget,
-      );
+      expect(find.text('PDF, DOC, DOCX · tối đa 5MB'), findsOneWidget);
 
       await tester.tap(find.text('Chọn file CV từ thiết bị'));
       await tester.pumpAndSettle();

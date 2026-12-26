@@ -6,22 +6,17 @@ library;
 /// Copy for the company sign-up form (AUTH-01-10, AUTH-01-11).
 abstract final class CompanySignUpStrings {
   static const title = 'Đăng ký doanh nghiệp';
-  static const subtitle =
-      'Tạo tài khoản quản trị cho công ty bằng email công ty của bạn.';
   static const companyNameLabel = 'Tên công ty';
   static const companyNameHint = 'Nhập tên công ty';
   static const taxCodeLabel = 'Mã số thuế (không bắt buộc)';
   static const taxCodeHint = 'Nhập mã số thuế nếu có';
   static const emailLabel = 'Email công ty';
   static const emailHint = 'ten@congty.vn';
-  static const emailHelper =
-      'Dùng email công ty, không dùng email miễn phí như Gmail hay Yahoo.';
+  static const emailHelper = 'Không dùng email miễn phí (Gmail, Yahoo...)';
   static const fullNameLabel = 'Họ và tên người quản trị';
   static const fullNameHint = 'Nhập họ và tên';
   static const passwordLabel = 'Mật khẩu';
   static const passwordHint = 'Tạo mật khẩu';
-  static const confirmPasswordLabel = 'Xác nhận mật khẩu';
-  static const confirmPasswordHint = 'Nhập lại mật khẩu';
   static const submit = 'Đăng ký công ty';
   static const backToLogin = 'Quay về đăng nhập';
 
@@ -41,8 +36,6 @@ abstract final class CompanySignUpStrings {
   static const passwordRequired = 'Vui lòng nhập mật khẩu';
   static const passwordTooWeak =
       'Mật khẩu tối thiểu 8 ký tự, gồm ít nhất 1 chữ hoa và 1 chữ số';
-  static const confirmRequired = 'Vui lòng xác nhận lại mật khẩu';
-  static const confirmMismatch = 'Mật khẩu xác nhận không khớp';
   static const taxCodeTooLong = 'Mã số thuế tối đa 32 ký tự';
 
   static const workEmailRequired =

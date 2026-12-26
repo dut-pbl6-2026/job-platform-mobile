@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/error/error_mapper.dart';
@@ -6,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
+import 'widgets/auth_layout.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key, this.authRepository});
@@ -19,6 +22,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _email = TextEditingController();
   late final IAuthRepository _repo;
   bool _loading = false;
+  bool _submitted = false;
+  String? _error;
+
+  /// The address the link was requested for, once the request went through.
+  String? _sentTo;
+  int _cooldown = 0;
+  Timer? _timer;
 
   @override
   void initState() {
@@ -28,6 +38,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     _email.dispose();
     super.dispose();
   }
@@ -43,84 +54,136 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (_loading) return;
+    setState(() {
+      _submitted = true;
+      _error = null;
+    });
+    if (_sentTo == null && !_formKey.currentState!.validate()) return;
+    final address = _sentTo ?? _email.text.trim();
+    FocusScope.of(context).unfocus();
     setState(() => _loading = true);
     try {
-      await _repo.forgotPassword(email: _email.text.trim());
-      if (!mounted) {
-        return;
-      }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Nếu email tồn tại, liên kết đặt lại đã được gửi'),
-          backgroundColor: context.palette.success.ink,
-        ),
-      );
-      context.pop();
+      await _repo.forgotPassword(email: address);
+      if (!mounted) return;
+      _timer?.cancel();
+      setState(() {
+        _sentTo = address;
+        _cooldown = 60;
+      });
+      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted || _cooldown <= 1) timer.cancel();
+        if (mounted) setState(() => _cooldown -= 1);
+      });
     } catch (e) {
-      final msg = failureMessage(
-        e,
-        fallback: 'Không gửi được liên kết đặt lại mật khẩu. Vui lòng thử lại.',
-      );
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(msg),
-            backgroundColor: context.palette.danger.ink,
+        setState(
+          () => _error = failureMessage(
+            e,
+            fallback:
+                'Không gửi được liên kết đặt lại mật khẩu. Vui lòng thử lại.',
           ),
         );
       }
     } finally {
-      if (mounted) {
-        setState(() => _loading = false);
-      }
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Quên mật khẩu')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpace.lg),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              Text(
-                'Nhập email đã đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu.',
-                style: context.text.bodyMedium,
-              ),
-              const SizedBox(height: AppSpace.lg),
-              TextFormField(
-                controller: _email,
-                validator: _validate,
-                decoration: const InputDecoration(
-                  labelText: 'Email',
-                  prefixIcon: Icon(Icons.email_outlined),
-                ),
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _loading ? null : _submit,
-                  child: _loading
-                      ? const ButtonSpinner()
-                      : const Text('Gửi liên kết'),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => context.push(AppRoutes.resetPassword),
-                child: const Text('Đã có mã khôi phục? Đặt lại mật khẩu ngay'),
-              ),
-            ],
+    final sentTo = _sentTo;
+    return AuthLayout(
+      title: 'Quên mật khẩu',
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null) ...[
+            ErrorNote(_error!),
+            const SizedBox(height: AppSpace.sm),
+          ],
+          ElevatedButton(
+            onPressed: _loading || _cooldown > 0 ? null : _submit,
+            child: _loading
+                ? const ButtonSpinner()
+                : Text(
+                    sentTo == null
+                        ? 'Gửi liên kết'
+                        : _cooldown > 0
+                        ? 'Gửi lại sau $_cooldown giây'
+                        : 'Gửi lại liên kết',
+                  ),
           ),
-        ),
+        ],
       ),
+      child: sentTo == null ? _buildForm(context) : _buildSent(context, sentTo),
     );
   }
+
+  Widget _buildForm(BuildContext context) => Form(
+    key: _formKey,
+    autovalidateMode: _submitted
+        ? AutovalidateMode.onUserInteraction
+        : AutovalidateMode.disabled,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuthField(
+          label: 'Email đã đăng ký',
+          child: TextFormField(
+            controller: _email,
+            validator: _validate,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            onFieldSubmitted: (_) => _submit(),
+            decoration: const InputDecoration(
+              hintText: 'Nhập email của bạn',
+              prefixIcon: Icon(Icons.email_outlined, size: 20),
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpace.md),
+        Center(
+          child: TextButton(
+            onPressed: () => context.push(AppRoutes.resetPassword),
+            child: const Text('Đã có mã khôi phục?'),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _buildSent(BuildContext context, String address) => Semantics(
+    liveRegion: true,
+    child: Column(
+      children: [
+        const SizedBox(height: AppSpace.xxl),
+        Icon(
+          Icons.mark_email_read_outlined,
+          size: 56,
+          color: context.palette.success.ink,
+        ),
+        const SizedBox(height: AppSpace.lg),
+        Text('Kiểm tra email', style: context.text.headlineSmall),
+        const SizedBox(height: AppSpace.sm),
+        // The server answers the same for every address: say "if".
+        Text(
+          'Nếu email tồn tại, liên kết đặt lại đã được gửi tới',
+          textAlign: TextAlign.center,
+          style: context.text.bodyMedium,
+        ),
+        Text(
+          address,
+          textAlign: TextAlign.center,
+          style: context.text.titleSmall,
+        ),
+        const SizedBox(height: AppSpace.lg),
+        TextButton(
+          onPressed: () => context.go(AppRoutes.login),
+          child: const Text('Quay về đăng nhập'),
+        ),
+      ],
+    ),
+  );
 }

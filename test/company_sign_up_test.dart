@@ -69,25 +69,24 @@ const _acceptedProblem = {
 Map<String, dynamic> _validBody(RequestOptions options) =>
     options.data as Map<String, dynamic>;
 
+/// Fills the three steps and stops before the final submit.
 Future<void> _fillValidForm(WidgetTester tester) async {
   await tester.enterText(
     find.byKey(const Key('company_signup_company_name')),
     'Acme Việt Nam',
   );
-  await tester.enterText(
-    find.byKey(const Key('company_signup_email')),
-    'hr@acme.vn',
-  );
+  await _submit(tester);
   await tester.enterText(
     find.byKey(const Key('company_signup_full_name')),
     'Nguyễn An',
   );
   await tester.enterText(
-    find.byKey(const Key('company_signup_password')),
-    'SecureP@ss123',
+    find.byKey(const Key('company_signup_email')),
+    'hr@acme.vn',
   );
+  await _submit(tester);
   await tester.enterText(
-    find.byKey(const Key('company_signup_confirm_password')),
+    find.byKey(const Key('company_signup_password')),
     'SecureP@ss123',
   );
   await tester.pump();
@@ -252,7 +251,7 @@ void main() {
   });
 
   group('CompanySignUpScreen', () {
-    testWidgets('validates every required field before calling the API', (
+    testWidgets('each step validates its own fields before the next', (
       tester,
     ) async {
       final server = _ScriptedDio([const _Reply(202)]);
@@ -266,37 +265,31 @@ void main() {
       await tester.pumpAndSettle();
 
       await _submit(tester);
-
       expect(
         find.text(CompanySignUpStrings.companyNameRequired),
         findsOneWidget,
       );
-      expect(find.text(CompanySignUpStrings.emailRequired), findsOneWidget);
-      expect(find.text(CompanySignUpStrings.fullNameRequired), findsOneWidget);
-      expect(find.text(CompanySignUpStrings.passwordRequired), findsOneWidget);
-      expect(find.text(CompanySignUpStrings.confirmRequired), findsOneWidget);
-      expect(server.requests, isEmpty);
-    });
-
-    testWidgets('rejects a mismatched confirmation', (tester) async {
-      final server = _ScriptedDio([const _Reply(202)]);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: CompanySignUpScreen(
-            authRepository: ApiAuthRepository(dio: server.dio),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await _fillValidForm(tester);
       await tester.enterText(
-        find.byKey(const Key('company_signup_confirm_password')),
-        'DifferentP@ss1',
+        find.byKey(const Key('company_signup_company_name')),
+        'Acme',
       );
       await _submit(tester);
 
-      expect(find.text(CompanySignUpStrings.confirmMismatch), findsOneWidget);
+      await _submit(tester);
+      expect(find.text(CompanySignUpStrings.emailRequired), findsOneWidget);
+      expect(find.text(CompanySignUpStrings.fullNameRequired), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('company_signup_full_name')),
+        'Nguyễn An',
+      );
+      await tester.enterText(
+        find.byKey(const Key('company_signup_email')),
+        'hr@acme.vn',
+      );
+      await _submit(tester);
+
+      await _submit(tester);
+      expect(find.text(CompanySignUpStrings.passwordRequired), findsOneWidget);
       expect(server.requests, isEmpty);
     });
 
@@ -433,10 +426,24 @@ void main() {
         find.bySemanticsLabel(CompanySignUpStrings.companyNameLabel),
         findsOneWidget,
       );
+      await tester.enterText(
+        find.byKey(const Key('company_signup_company_name')),
+        'Acme',
+      );
+      await _submit(tester);
       expect(
         find.bySemanticsLabel(CompanySignUpStrings.emailLabel),
         findsOneWidget,
       );
+      await tester.enterText(
+        find.byKey(const Key('company_signup_full_name')),
+        'Nguyễn An',
+      );
+      await tester.enterText(
+        find.byKey(const Key('company_signup_email')),
+        'hr@acme.vn',
+      );
+      await _submit(tester);
       expect(
         find.bySemanticsLabel(CompanySignUpStrings.passwordLabel),
         findsOneWidget,

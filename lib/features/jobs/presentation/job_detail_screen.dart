@@ -201,7 +201,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             ElevatedButton(
               onPressed: () {
                 Navigator.of(context).pop();
-                context.push(AppRoutes.login);
+                this.context.push(
+                  Uri(
+                    path: AppRoutes.login,
+                    queryParameters: {'from': '/jobs/${_job!.id}'},
+                  ).toString(),
+                );
               },
               child: const Text('Đăng nhập'),
             ),

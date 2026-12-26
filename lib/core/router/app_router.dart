@@ -101,6 +101,15 @@ class AppRouter {
   static final GlobalKey<NavigatorState> _rootNavigatorKey =
       GlobalKey<NavigatorState>();
 
+  /// The `from` query of the login route, limited to a job detail path so a
+  /// crafted link cannot send the user anywhere else.
+  @visibleForTesting
+  static String? returnPath(Uri uri) {
+    final from = uri.queryParameters['from'];
+    if (from == null || !RegExp(r'^/jobs/[\w-]+$').hasMatch(from)) return null;
+    return from;
+  }
+
   /// Normalizes incoming `job://` custom-scheme deep links to internal routes.
   @visibleForTesting
   static String? normalizeDeepLinkUri(Uri uri) {
@@ -171,7 +180,8 @@ class AppRouter {
               currentPath == AppRoutes.register ||
               currentPath == AppRoutes.companySignUp)) {
         if (resolvedRole != null) {
-          return AppRoutes.home;
+          // A guest who tapped apply goes back to that job, not to home.
+          return returnPath(state.uri) ?? AppRoutes.home;
         } else {
           return currentPath == AppRoutes.login ? null : AppRoutes.login;
         }
@@ -228,7 +238,11 @@ class AppRouter {
             email = extra['email']?.toString();
             notice = extra['notice']?.toString();
           }
-          return LoginScreen(verificationEmail: email, notice: notice);
+          return LoginScreen(
+            verificationEmail: email,
+            notice: notice,
+            returnTo: returnPath(state.uri),
+          );
         },
       ),
       GoRoute(

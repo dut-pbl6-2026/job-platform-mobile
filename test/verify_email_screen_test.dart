@@ -309,12 +309,20 @@ void main() {
       );
 
       final resendButton = find.text('Gửi lại email xác minh');
-      expect(resendButton, findsNothing);
+      // Always on screen, disabled until the address is usable.
+      bool enabled() =>
+          tester
+              .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Gửi lại email xác minh'),
+              )
+              .onPressed !=
+          null;
+      expect(enabled(), isFalse);
 
       await tester.enterText(find.byType(TextField), 'bad-address');
       await tester.pump();
       expect(find.text('Email không hợp lệ'), findsOneWidget);
-      expect(resendButton, findsNothing);
+      expect(enabled(), isFalse);
 
       await tester.enterText(find.byType(TextField), 'an@test.com');
       await tester.pump();
