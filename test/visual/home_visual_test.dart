@@ -34,14 +34,6 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => precacheImage(
-        const AssetImage('assets/figma/nav-selected.png'),
-        tester.element(find.byType(MainNavigationScreen)),
-      ),
-    );
-    await tester.pumpAndSettle();
-
     await expectGoldenWithinTolerance(
       tester,
       find.byType(MainNavigationScreen),
