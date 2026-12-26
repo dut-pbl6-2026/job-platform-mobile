@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/flow_parts.dart';
 import '../data/repositories/api_recruiter_repository.dart';
 import '../domain/models/recruiter_models.dart';
 import '../domain/repositories/recruiter_repository.dart';
@@ -188,7 +189,8 @@ class _PostJobScreenState extends State<PostJobScreen> {
             ? 'Đã cập nhật tin tuyển dụng thành công!'
             : 'Tin tuyển dụng đã được đăng thành công!',
       );
-      Navigator.of(context).maybePop(true);
+      // `pop`, not `maybePop`: the saved form must not ask to be discarded.
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (!mounted) return;
       final rawMsg = e.toString().replaceFirst('Exception: ', '').trim();
@@ -222,8 +224,32 @@ class _PostJobScreenState extends State<PostJobScreen> {
     onChanged: onChanged,
   );
 
+  bool get _isDirty {
+    final job = widget.initialJob;
+    return _titleController.text != (job?.title ?? '') ||
+        _locationController.text != (job?.location ?? '') ||
+        _salaryController.text != (job?.salary ?? '') ||
+        _descController.text != (job?.description ?? '') ||
+        _industryController.text != (job?.requirements ?? '') ||
+        _benefitsController.text != (job?.benefits ?? '');
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _isDirty,
+    busy: _isSubmitting,
+    listenable: Listenable.merge([
+      _titleController,
+      _locationController,
+      _salaryController,
+      _descController,
+      _industryController,
+      _benefitsController,
+    ]),
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     const gap = SizedBox(height: AppSpace.lg);
     return Scaffold(
       appBar: AppBar(title: const Text('Đăng / sửa tin tuyển dụng')),

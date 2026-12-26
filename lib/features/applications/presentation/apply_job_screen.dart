@@ -5,6 +5,7 @@ import '../../../core/services/file_picker_service.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/flow_parts.dart';
 import '../data/repositories/api_application_repository.dart';
 import '../../profile/data/repositories/api_profile_repository.dart';
 import '../../profile/domain/repositories/profile_repository.dart';
@@ -214,7 +215,8 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
             FilledButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-                context.push(AppRoutes.applications);
+                // `go`, not `push`: Back must never return to the sent form.
+                context.go(AppRoutes.applications);
               },
               child: const Text('Xem lịch sử ứng tuyển'),
             ),
@@ -248,7 +250,15 @@ class _ApplyJobScreenState extends State<ApplyJobScreen> {
       value == null || value.isEmpty ? 'Chưa cập nhật' : value;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () =>
+        _selectedFile != null || _coverLetterController.text.trim().isNotEmpty,
+    busy: _isSubmitting,
+    listenable: _coverLetterController,
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     const gap = SizedBox(height: AppSpace.md);
     final file = _selectedFile;
 

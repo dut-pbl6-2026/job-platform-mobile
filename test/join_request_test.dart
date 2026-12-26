@@ -479,6 +479,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('join_request_approve_pending-1')));
       await tester.pumpAndSettle();
+      expect(repo.approved, isEmpty);
+      await tester.tap(find.byKey(const Key('join_request_approve_confirm')));
+      await tester.pumpAndSettle();
 
       expect(repo.approved, ['pending-1']);
       expect(repo.listCalls, 2);

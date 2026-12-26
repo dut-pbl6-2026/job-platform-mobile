@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/company_profile_strings.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/flow_parts.dart';
 import '../../../core/widgets/state_view.dart';
 import '../data/repositories/api_company_profile_repository.dart';
 import '../domain/models/company_profile.dart';
@@ -178,8 +179,37 @@ class _CompanyProfileScreenState extends State<CompanyProfileScreen> {
     return text.isEmpty ? null : text;
   }
 
+  bool get _isDirty {
+    final c = _company;
+    if (!_isEditing || c == null) return false;
+    return _nameController.text != c.name ||
+        _taxCodeController.text != (c.taxCode ?? '') ||
+        _industryController.text != (c.industry ?? '') ||
+        _sizeController.text != (c.size ?? '') ||
+        _websiteController.text != (c.website ?? '') ||
+        _logoUrlController.text != (c.logoUrl ?? '') ||
+        _addressController.text != (c.address ?? '') ||
+        _descriptionController.text != (c.description ?? '');
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _isDirty,
+    busy: _isSaving,
+    listenable: Listenable.merge([
+      _nameController,
+      _taxCodeController,
+      _industryController,
+      _sizeController,
+      _websiteController,
+      _logoUrlController,
+      _addressController,
+      _descriptionController,
+    ]),
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final company = _company;
     return Scaffold(
       appBar: AppBar(

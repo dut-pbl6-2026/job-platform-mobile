@@ -368,12 +368,16 @@ void showAppSnack(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Confirmation before a destructive or irreversible action.
+/// The one confirmation before a destructive or irreversible action.
+/// [extra] holds an optional input such as a reason.
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
+  String cancelLabel = 'Hủy',
+  Key? confirmKey,
+  Widget? extra,
   bool destructive = true,
 }) async {
   final result = await showDialog<bool>(
@@ -382,13 +386,25 @@ Future<bool> confirmAction(
       final p = dialogContext.palette;
       return AlertDialog(
         title: Text(title),
-        content: Text(message),
+        scrollable: true,
+        content: extra == null
+            ? Text(message)
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(message),
+                  const SizedBox(height: AppSpace.lg),
+                  extra,
+                ],
+              ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Hủy'),
+            child: Text(cancelLabel),
           ),
           FilledButton(
+            key: confirmKey,
             style: destructive
                 ? FilledButton.styleFrom(
                     backgroundColor: p.danger.ink,

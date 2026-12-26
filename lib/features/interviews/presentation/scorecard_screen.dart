@@ -4,6 +4,7 @@ import '../../../core/error/save_failure.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/flow_parts.dart';
 import '../../../core/widgets/state_view.dart';
 import '../domain/models/interview_model.dart';
 import '../domain/repositories/interview_repository.dart';
@@ -129,8 +130,16 @@ class _ScorecardScreenState extends State<ScorecardScreen> {
     }
   }
 
+  bool _touched = false;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _touched,
+    busy: _saving,
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final ready = !_loading && _loadError == null;
     return Scaffold(
       appBar: AppBar(title: const Text('Phiếu đánh giá')),
@@ -175,8 +184,10 @@ class _ScorecardScreenState extends State<ScorecardScreen> {
                 ChoiceChip(
                   label: Text(option.value),
                   selected: _recommendation == option.key,
-                  onSelected: (_) =>
-                      setState(() => _recommendation = option.key),
+                  onSelected: (_) => setState(() {
+                    _recommendation = option.key;
+                    _touched = true;
+                  }),
                 ),
             ],
           ),
@@ -197,9 +208,10 @@ class _ScorecardScreenState extends State<ScorecardScreen> {
                         label: Text('$score'),
                         showCheckmark: false,
                         selected: _scores[name] == score,
-                        onSelected: (selected) => setState(
-                          () => _scores[name] = selected ? score : 0,
-                        ),
+                        onSelected: (selected) => setState(() {
+                          _scores[name] = selected ? score : 0;
+                          _touched = true;
+                        }),
                       ),
                   ],
                 ),
@@ -211,6 +223,9 @@ class _ScorecardScreenState extends State<ScorecardScreen> {
         gap,
         TextField(
           controller: _notes,
+          onChanged: (_) {
+            if (!_touched) setState(() => _touched = true);
+          },
           minLines: 3,
           maxLines: 8,
           maxLength: 4000,

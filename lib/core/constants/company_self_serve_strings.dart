@@ -96,10 +96,12 @@ abstract final class JoinRequestStrings {
   static const reject = 'Từ chối';
   static const approved = 'Đã duyệt yêu cầu tham gia.';
   static const rejected = 'Đã từ chối yêu cầu tham gia.';
-  static const rejectReasonLabel = 'Lý do từ chối (không bắt buộc)';
-  static const rejectReasonHint = 'Ví dụ: không thuộc công ty';
-  static const rejectConfirm = 'Xác nhận từ chối';
-  static const cancel = 'Hủy';
+  static const approveTitle = 'Duyệt yêu cầu?';
+  static const approveMessage =
+      'Người này sẽ truy cập được tin tuyển dụng và hồ sơ của công ty.';
+  static const rejectTitle = 'Từ chối yêu cầu?';
+  static const rejectMessage = 'Tài khoản này sẽ không gửi lại được yêu cầu.';
+  static const rejectReasonLabel = 'Lý do (không bắt buộc)';
   static const noCompany =
       'Tài khoản của bạn chưa gắn với công ty nên chưa xem được yêu cầu tham gia.';
   static const retry = 'Thử lại';

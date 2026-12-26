@@ -6,6 +6,7 @@ import '../../../core/error/save_failure.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format_utils.dart';
 import '../../../core/widgets/app_parts.dart';
+import '../../../core/widgets/flow_parts.dart';
 import '../domain/models/interview_model.dart';
 import '../domain/repositories/interview_repository.dart';
 import 'interview_labels.dart';
@@ -147,8 +148,26 @@ class _ScheduleInterviewScreenState extends State<ScheduleInterviewScreen> {
     }
   }
 
+  bool get _isDirty {
+    final existing = widget.existing;
+    final date = existing?.startsAtUtc?.toLocal();
+    return _date != date ||
+        _time != (date == null ? null : TimeOfDay.fromDateTime(date)) ||
+        _location.text != (existing?.location ?? '') ||
+        _notes.text != (existing?.notes ?? '') ||
+        _duration != (existing?.durationMinutes ?? 45) ||
+        _mode != (existing?.mode ?? 'online');
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => _isDirty,
+    busy: _saving,
+    listenable: Listenable.merge([_location, _notes]),
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) {
     final moving = widget.existing != null;
     const gap = SizedBox(height: AppSpace.lg);
     return Scaffold(

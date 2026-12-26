@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/app_parts.dart';
+import '../../core/widgets/flow_parts.dart';
 import '../../core/widgets/vialo_brand.dart';
 import '../../core/error/error_mapper.dart';
 import 'data/repositories/api_auth_repository.dart';
@@ -249,7 +250,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => AuthLayout(
+  Widget build(BuildContext context) => FlowGuard(
+    isDirty: () => false,
+    busy: _isLoading,
+    previousStep: _showForm ? () => setState(() => _showForm = false) : null,
+    child: _buildPage(context),
+  );
+
+  Widget _buildPage(BuildContext context) => AuthLayout(
     bottom: _showForm ? _buildSubmitButton() : null,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

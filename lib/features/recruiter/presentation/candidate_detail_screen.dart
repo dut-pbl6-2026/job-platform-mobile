@@ -195,6 +195,21 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
   }
 
   Future<void> _updateStatus(String status) async {
+    final rejecting = status == 'Từ chối';
+    if (rejecting || status == 'Được nhận') {
+      final confirmed = await confirmAction(
+        context,
+        title: rejecting ? 'Từ chối ứng viên?' : 'Nhận ứng viên?',
+        message: rejecting
+            ? '${widget.candidate.name} sẽ được thông báo và các lịch phỏng '
+                  'vấn sắp tới sẽ bị hủy.'
+            : '${widget.candidate.name} sẽ được thông báo đã trúng tuyển.',
+        confirmLabel: rejecting ? 'Từ chối' : 'Nhận ứng viên',
+        confirmKey: const Key('confirm_status'),
+        destructive: rejecting,
+      );
+      if (!confirmed || !mounted) return;
+    }
     setState(() => _updating = true);
     String message;
     try {

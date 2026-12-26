@@ -136,6 +136,8 @@ void main() {
 
         // Update status to 'Được nhận'
         await tester.tap(find.widgetWithText(ChoiceChip, 'Được nhận'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('confirm_status')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         await tester.pump(const Duration(milliseconds: 300));
