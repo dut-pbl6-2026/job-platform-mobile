@@ -66,6 +66,12 @@ class ApiInterviewRepository implements IInterviewRepository {
         messages: const {
           409: 'Lịch phỏng vấn không còn thay đổi được. Hãy tải lại.',
         },
+        codes: const {
+          'INTERVIEW_ALREADY_SCHEDULED':
+              'Ứng viên đã có lịch phỏng vấn vào giờ này. Hãy chọn giờ khác.',
+          'APPLICATION_NOT_INTERVIEWABLE':
+              'Hồ sơ này đã có kết quả nên không thể mời phỏng vấn.',
+        },
       );
 
   static bool _inviteSent(Response<dynamic> response) {

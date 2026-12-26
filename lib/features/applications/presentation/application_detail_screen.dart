@@ -270,7 +270,14 @@ class _ApplicationDetailScreenState extends State<ApplicationDetailScreen> {
                           ].join(' · '),
                           style: context.text.bodySmall,
                         ),
-                        if (item.note != null)
+                        // A cancellation is written by the system, in English:
+                        // show the candidate our own explanation instead.
+                        if (item.status == ApplicationStatus.cancelled)
+                          Text(
+                            item.status.description,
+                            style: context.text.bodyMedium,
+                          )
+                        else if (item.note != null)
                           Text(item.note!, style: context.text.bodyMedium),
                       ],
                     ),

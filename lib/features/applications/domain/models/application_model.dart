@@ -27,6 +27,13 @@ enum ApplicationStatus {
     'rejected',
     'Từ chối',
     'Rất tiếc, hồ sơ chưa phù hợp với yêu cầu hiện tại',
+  ),
+
+  /// Set by the system when the job is removed; nobody can choose it.
+  cancelled(
+    'cancelled',
+    'Đã hủy',
+    'Nhà tuyển dụng đã gỡ tin này nên hồ sơ của bạn được đóng lại. Bạn không cần làm gì thêm.',
   );
 
   final String value;
@@ -57,6 +64,8 @@ enum ApplicationStatus {
         return AppColors.success; // Emerald Green
       case ApplicationStatus.rejected:
         return AppColors.error; // Red / Error
+      case ApplicationStatus.cancelled:
+        return const Color(0xFF6B7280); // Gray / Closed
     }
   }
 
@@ -78,6 +87,8 @@ enum ApplicationStatus {
         return Icons.check_circle_rounded;
       case ApplicationStatus.rejected:
         return Icons.cancel_rounded;
+      case ApplicationStatus.cancelled:
+        return Icons.do_not_disturb_on_outlined;
     }
   }
 }

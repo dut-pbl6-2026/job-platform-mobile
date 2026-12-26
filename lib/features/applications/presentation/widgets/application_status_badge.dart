@@ -11,6 +11,7 @@ extension ApplicationStatusStyle on ApplicationStatus {
     ApplicationStatus.shortlisted => AppTone.info,
     ApplicationStatus.accepted => AppTone.success,
     ApplicationStatus.rejected => AppTone.danger,
+    ApplicationStatus.cancelled => AppTone.neutral,
   };
 }
 
