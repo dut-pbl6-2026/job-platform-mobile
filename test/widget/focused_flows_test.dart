@@ -8,6 +8,7 @@ import 'package:job_platform_mobile/features/auth/login_screen.dart';
 import 'package:job_platform_mobile/features/auth/presentation/company_sign_up_screen.dart';
 import 'package:job_platform_mobile/features/auth/register_screen.dart';
 
+import '../support/fake_cv_repository.dart';
 import '../support/load_fonts.dart';
 
 const _keyboard = 270.0;
@@ -171,11 +172,12 @@ void main() {
             companyName: 'FPT Software',
             applicationRepository: MockApplicationRepository()..clear(),
             cvPickerService: MockCvPickerService(),
+            cvRepository: FakeCvRepository(empty: true),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      _expectFits(tester, 'cv');
+      _expectFits(tester, 'cv, no builder content');
       await tester.tap(find.text('Chọn file CV từ thiết bị'));
       await tester.pumpAndSettle();
       _expectFits(tester, 'cv chosen');
@@ -186,6 +188,26 @@ void main() {
         find.byType(TextField),
         'letter keyboard',
       );
+      await _continue(tester);
+      _expectFits(tester, 'review');
+    });
+
+    testWidgets('apply with the builder CV fits $at', (tester) async {
+      _phone(tester, size);
+      await tester.pumpWidget(
+        _app(
+          ApplyJobScreen(
+            jobId: 'job-fit-cv',
+            jobTitle: 'Senior Flutter Developer (Mobile Platform)',
+            companyName: 'FPT Software',
+            applicationRepository: MockApplicationRepository()..clear(),
+            cvRepository: FakeCvRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      _expectFits(tester, 'builder preselected');
+      await _continue(tester);
       await _continue(tester);
       _expectFits(tester, 'review');
     });

@@ -4,6 +4,7 @@ import 'package:job_platform_mobile/core/services/file_picker_service.dart';
 import 'package:job_platform_mobile/core/theme/app_theme.dart';
 import 'package:job_platform_mobile/features/applications/data/repositories/mock_application_repository.dart';
 import 'package:job_platform_mobile/features/applications/presentation/apply_job_screen.dart';
+import 'support/fake_cv_repository.dart';
 
 void main() {
   late MockApplicationRepository mockRepo;
@@ -23,6 +24,7 @@ void main() {
       companyName: 'FPT Software',
       applicationRepository: mockRepo,
       cvPickerService: mockPicker,
+      cvRepository: FakeCvRepository(empty: true),
     ),
   );
 
@@ -53,6 +55,7 @@ void main() {
 
   testWidgets('CV, letter, review, then send', (tester) async {
     await tester.pumpWidget(screen('job-fresh-3'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Chọn file CV từ thiết bị'));
     await tester.pumpAndSettle();
     expect(find.text('Nguyen_Van_A_CV_Flutter_2026.pdf'), findsOneWidget);
@@ -80,6 +83,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(screen('job-fresh-5'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Chọn file CV từ thiết bị'));
     await tester.pumpAndSettle();
     await next(tester);
@@ -123,6 +127,7 @@ void main() {
 
       expect(find.text('PDF, DOC, DOCX · tối đa 5MB'), findsOneWidget);
 
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Chọn file CV từ thiết bị'));
       await tester.pumpAndSettle();
 
