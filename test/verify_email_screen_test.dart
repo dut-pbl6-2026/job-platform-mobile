@@ -58,8 +58,7 @@ class _ScriptedAdapter implements HttpClientAdapter {
 const _verifyPath = '/api/auth/verify-email';
 const _resendPath = '/api/auth/resend-verification';
 
-const _invalidCopy =
-    'Liên kết xác minh không hợp lệ, đã hết hạn hoặc đã được sử dụng.';
+const _invalidCopy = 'Liên kết đã hết hạn';
 const _verifiedCopy =
     'Email của bạn đã được xác minh. Bạn có thể đăng nhập ngay bây giờ.';
 const _networkCopy = 'Lỗi kết nối mạng, vui lòng thử lại';
@@ -295,7 +294,7 @@ void main() {
   });
 
   testWidgets(
-    'in the invalid state, a valid email enables resend and sends it',
+    'in the invalid state, resend validates on tap, then counts down',
     (tester) async {
       final adapter = await _pumpScreen(
         tester,
@@ -308,32 +307,30 @@ void main() {
         },
       );
 
-      final resendButton = find.text('Gửi lại email xác minh');
-      // Always on screen, disabled until the address is usable.
-      bool enabled() =>
-          tester
-              .widget<OutlinedButton>(
-                find.widgetWithText(OutlinedButton, 'Gửi lại email xác minh'),
-              )
-              .onPressed !=
-          null;
-      expect(enabled(), isFalse);
-
-      await tester.enterText(find.byType(TextField), 'bad-address');
+      // The primary action is always enabled; tapping it says what is missing.
+      final submit = find.byType(ElevatedButton);
+      bool enabled() => tester.widget<ElevatedButton>(submit).onPressed != null;
+      expect(enabled(), isTrue);
+      await tester.tap(submit);
+      await tester.pump();
+      expect(find.text('Vui lòng nhập email'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), 'bad-address');
       await tester.pump();
       expect(find.text('Email không hợp lệ'), findsOneWidget);
-      expect(enabled(), isFalse);
+      expect(adapter.requests, hasLength(1));
 
-      await tester.enterText(find.byType(TextField), 'an@test.com');
-      await tester.pump();
-      await tester.tap(resendButton);
+      await tester.enterText(find.byType(TextFormField), 'an@test.com');
+      await tester.tap(submit);
       await tester.pumpAndSettle();
 
       expect(find.text(_sentCopy), findsOneWidget);
+      expect(find.text('Gửi lại sau 60 giây'), findsOneWidget);
+      expect(enabled(), isFalse);
       expect(adapter.requests.last.path, _resendPath);
       expect(adapter.requests.last.data, {'email': 'an@test.com'});
-      // Clear the 60-second cooldown timer so the test ends cleanly.
+      // Clear the cooldown timer so the test ends cleanly.
       await tester.pump(const Duration(seconds: 61));
+      expect(enabled(), isTrue);
     },
   );
 }

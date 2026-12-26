@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/error/error_mapper.dart';
+import '../../../core/error/failures.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_parts.dart';
@@ -8,6 +9,7 @@ import '../../../core/utils/password_validator.dart';
 import '../data/repositories/api_auth_repository.dart';
 import '../domain/repositories/auth_repository.dart';
 import 'widgets/auth_layout.dart';
+import 'widgets/expired_link_view.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key, this.authRepository, this.token});
@@ -26,6 +28,9 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   bool _loading = false;
   bool _submitted = false;
   String? _error;
+
+  /// The server rejected the token that came with the link.
+  bool _linkExpired = false;
 
   @override
   void initState() {
@@ -98,7 +103,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       );
       context.go(AppRoutes.login);
     } catch (e) {
-      if (mounted) {
+      // auth-svc answers 401 for a used or expired reset token.
+      final rejected =
+          e is AuthFailure &&
+          (e.statusCode == 401 || e.code == AuthFailure.invalidToken);
+      if (mounted && rejected) {
+        setState(() {
+          if (_routeOrPropToken != null) {
+            _linkExpired = true;
+          } else {
+            _error = 'Mã khôi phục không đúng hoặc đã hết hạn.';
+          }
+        });
+      } else if (mounted) {
         setState(
           () => _error = failureMessage(
             e,
@@ -115,6 +132,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_linkExpired) {
+      return ExpiredLinkView(
+        send: (email) => _repo.forgotPassword(email: email),
+        sentMessage: 'Nếu email tồn tại, liên kết đặt lại đã được gửi tới',
+      );
+    }
     final hasPresetToken = _routeOrPropToken != null;
     return AuthLayout(
       title: 'Đặt lại mật khẩu',

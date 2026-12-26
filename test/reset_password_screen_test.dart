@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:job_platform_mobile/core/error/failures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:job_platform_mobile/core/widgets/app_parts.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +25,18 @@ class _FakeAuthRepository implements IAuthRepository {
     if (fail) throw StateError('expired');
     this.token = token;
   }
+}
+
+class _ExpiredRepository extends _FakeAuthRepository {
+  @override
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async => throw const AuthFailure(
+    code: AuthFailure.invalidToken,
+    statusCode: 401,
+    rawMessage: 'Invalid or expired token',
+  );
 }
 
 Future<void> _open(WidgetTester tester, IAuthRepository repository) async {
@@ -86,5 +99,27 @@ void main() {
     // Inline, above the button, where it does not time out.
     expect(find.byType(ErrorNote), findsOneWidget);
     expect(find.text('login page'), findsNothing);
+  });
+
+  testWidgets('a rejected link token becomes the expired-link screen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: ResetPasswordScreen(
+          token: 'used',
+          authRepository: _ExpiredRepository(),
+        ),
+      ),
+    );
+    await tester.enterText(find.byType(TextFormField).at(0), 'Abc12345');
+    await tester.enterText(find.byType(TextFormField).at(1), 'Abc12345');
+    await tester.tap(find.text('Đặt lại'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Liên kết đã hết hạn'), findsOneWidget);
+    expect(find.text('Gửi liên kết mới'), findsOneWidget);
+    expect(find.text('Quay về đăng nhập'), findsOneWidget);
   });
 }

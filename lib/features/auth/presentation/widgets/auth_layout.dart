@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,6 +19,7 @@ class AuthLayout extends StatelessWidget {
     this.bottom,
     this.title,
     this.progress,
+    this.centered = false,
   });
 
   final Widget child;
@@ -24,6 +27,9 @@ class AuthLayout extends StatelessWidget {
 
   /// Shows an app bar with a back button. Login has none.
   final String? title;
+
+  /// Centres short status content in the space above the action.
+  final bool centered;
 
   /// Step indicator under the app bar.
   final Widget? progress;
@@ -50,22 +56,37 @@ class AuthLayout extends StatelessWidget {
                   : null,
             ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: AppContent(
-            child: Padding(
-              padding: EdgeInsets.only(
-                top: title == null ? AppSpace.lg : AppSpace.xs,
-                bottom: AppSpace.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (progress != null) ...[
-                    progress!,
-                    const SizedBox(height: AppSpace.lg),
-                  ],
-                  child,
-                ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: AppContent(
+              child: Padding(
+                padding: EdgeInsets.only(
+                  top: title == null ? AppSpace.lg : AppSpace.xs,
+                  bottom: AppSpace.md,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: centered
+                        ? math.max(
+                            0,
+                            constraints.maxHeight - AppSpace.lg - AppSpace.md,
+                          )
+                        : 0,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: centered
+                        ? MainAxisAlignment.center
+                        : MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (progress != null) ...[
+                        progress!,
+                        const SizedBox(height: AppSpace.lg),
+                      ],
+                      child,
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
@@ -82,6 +103,25 @@ class AuthLayout extends StatelessWidget {
 /// Call it above the [Scaffold], which consumes the inset for its body.
 bool keyboardOpen(BuildContext context) =>
     MediaQuery.viewInsetsOf(context).bottom > 0;
+
+/// Calm status mark in a soft circle.
+class AuthStatusIcon extends StatelessWidget {
+  const AuthStatusIcon(this.icon, this.tone, {super.key});
+
+  final IconData icon;
+  final AppTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.tone(tone);
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(color: colors.soft, shape: BoxShape.circle),
+      child: Icon(icon, size: 34, color: colors.ink),
+    );
+  }
+}
 
 class AuthBrand extends StatelessWidget {
   const AuthBrand({super.key});
