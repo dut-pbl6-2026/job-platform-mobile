@@ -37,10 +37,6 @@ class MockInterviewRepository implements IInterviewRepository {
       List.unmodifiable(_interviews);
 
   @override
-  Future<String> getIcs(String interviewId) async =>
-      'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nUID:$interviewId\r\nEND:VCALENDAR';
-
-  @override
   Future<bool> schedule(
     String applicationId,
     InterviewSchedule schedule, {

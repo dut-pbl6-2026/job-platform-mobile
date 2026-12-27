@@ -611,7 +611,6 @@ class _CandidateDetailScreenState extends State<CandidateDetailScreen> {
           InterviewCard(
             interview: interview,
             repository: _interviewRepository,
-            fileSaver: widget.fileSaver,
             isRecruiter: true,
             onChanged: _loadInterviews,
           ),

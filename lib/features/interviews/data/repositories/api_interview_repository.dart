@@ -50,15 +50,6 @@ class ApiInterviewRepository implements IInterviewRepository {
     }
   }
 
-  @override
-  Future<String> getIcs(String interviewId) async {
-    final response = await _dio.get<String>(
-      '/api/interviews/$interviewId/ics',
-      options: Options(responseType: ResponseType.plain),
-    );
-    return response.data ?? '';
-  }
-
   Future<T> _call<T>(Future<T> Function() request, String fallback) =>
       collaborationCall(
         request,

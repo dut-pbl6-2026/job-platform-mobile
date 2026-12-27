@@ -1,9 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/error/save_failure.dart';
-import '../../../core/services/file_saver.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/format_utils.dart';
 import '../../../core/widgets/app_parts.dart';
@@ -21,14 +18,12 @@ class InterviewCard extends StatelessWidget {
     required this.repository,
     required this.isRecruiter,
     required this.onChanged,
-    this.fileSaver = const DeviceFileSaver(),
   });
 
   final InterviewModel interview;
   final IInterviewRepository repository;
   final bool isRecruiter;
   final VoidCallback onChanged;
-  final IFileSaver fileSaver;
 
   Future<void> _open(BuildContext context) async {
     final action = await showModalBottomSheet<String>(
@@ -42,8 +37,6 @@ class InterviewCard extends StatelessWidget {
     );
     if (action == null || !context.mounted) return;
     switch (action) {
-      case 'calendar':
-        await _saveCalendar(context);
       case 'move':
         if (await ScheduleInterviewScreen.open(
           context,
@@ -63,18 +56,6 @@ class InterviewCard extends StatelessWidget {
         );
       case 'cancel':
         await _cancel(context);
-    }
-  }
-
-  Future<void> _saveCalendar(BuildContext context) async {
-    try {
-      final ics = await repository.getIcs(interview.id);
-      final saved = await fileSaver.save('phong-van.ics', utf8.encode(ics));
-      if (saved && context.mounted) {
-        showAppSnack(context, 'Đã lưu tệp lịch. Mở tệp để thêm vào lịch.');
-      }
-    } catch (_) {
-      if (context.mounted) showAppSnack(context, 'Không lưu được tệp lịch.');
     }
   }
 
@@ -215,12 +196,6 @@ class _InterviewSheet extends StatelessWidget {
               Text(interview.notes!, style: context.text.bodyMedium),
             ],
             const SizedBox(height: AppSpace.lg),
-            if (!interview.isCancelled)
-              FilledButton.icon(
-                onPressed: () => pop('calendar'),
-                icon: const Icon(Icons.event_available_outlined, size: 18),
-                label: const Text('Thêm vào lịch (.ics)'),
-              ),
             if (isRecruiter) ...[
               const SizedBox(height: AppSpace.sm),
               OutlinedButton.icon(

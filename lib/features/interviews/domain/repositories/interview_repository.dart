@@ -5,8 +5,6 @@ import '../models/interview_model.dart';
 abstract class IInterviewRepository {
   Future<List<InterviewModel>> getInterviews();
 
-  Future<String> getIcs(String interviewId);
-
   /// Returns whether the invite mail went out. Retrying with the same
   /// [idempotencyKey] never books twice.
   Future<bool> schedule(

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:job_platform_mobile/core/error/save_failure.dart';
-import 'package:job_platform_mobile/core/services/file_saver.dart';
 import 'package:job_platform_mobile/features/interviews/presentation/schedule_interview_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:job_platform_mobile/core/theme/app_theme.dart';
@@ -13,7 +12,6 @@ class _FakeInterviewRepository implements IInterviewRepository {
 
   final List<InterviewModel> interviews;
   final bool fail;
-  int icsCalls = 0;
   final keys = <String>[];
   final cancelled = <String>[];
   InterviewSchedule? scheduled;
@@ -64,36 +62,13 @@ class _FakeInterviewRepository implements IInterviewRepository {
     if (fail) throw StateError('offline');
     return interviews;
   }
-
-  @override
-  Future<String> getIcs(String interviewId) async {
-    icsCalls++;
-    return 'BEGIN:VCALENDAR';
-  }
 }
 
-class _FakeSaver implements IFileSaver {
-  final saved = <String>[];
-
-  @override
-  Future<bool> save(String name, List<int> bytes) async {
-    saved.add(name);
-    return true;
-  }
-}
-
-Widget _app(
-  IInterviewRepository repository, {
-  IFileSaver? saver,
-  bool recruiter = false,
-}) => MaterialApp(
-  theme: AppTheme.lightTheme,
-  home: InterviewsScreen(
-    repository: repository,
-    fileSaver: saver ?? _FakeSaver(),
-    isRecruiter: recruiter,
-  ),
-);
+Widget _app(IInterviewRepository repository, {bool recruiter = false}) =>
+    MaterialApp(
+      theme: AppTheme.lightTheme,
+      home: InterviewsScreen(repository: repository, isRecruiter: recruiter),
+    );
 
 InterviewModel _upcoming() => InterviewModel(
   id: 'i1',
@@ -134,22 +109,6 @@ void main() {
 
     expect(find.text('Mang portfolio'), findsOneWidget);
     expect(find.text('45 phút'), findsWidgets);
-  });
-
-  testWidgets('saves the .ics of an interview as a file', (tester) async {
-    final repository = _FakeInterviewRepository([_upcoming()]);
-    final saver = _FakeSaver();
-    await tester.pumpWidget(_app(repository, saver: saver));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Flutter Engineer'));
-    await tester.pumpAndSettle();
-    expect(find.text('Phiếu đánh giá'), findsNothing);
-    await tester.tap(find.text('Thêm vào lịch (.ics)'));
-    await tester.pumpAndSettle();
-
-    expect(repository.icsCalls, 1);
-    expect(saver.saved, ['phong-van.ics']);
   });
 
   testWidgets('a recruiter saves a scorecard', (tester) async {

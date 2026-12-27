@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/services/file_saver.dart';
 import '../../../core/session/auth_session.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/state_view.dart';
@@ -13,15 +12,9 @@ import 'interview_tile.dart';
 
 /// Interviews of the signed-in user (INTV-01/INTV-03).
 class InterviewsScreen extends StatefulWidget {
-  const InterviewsScreen({
-    super.key,
-    this.repository,
-    this.fileSaver = const DeviceFileSaver(),
-    this.isRecruiter,
-  });
+  const InterviewsScreen({super.key, this.repository, this.isRecruiter});
 
   final IInterviewRepository? repository;
-  final IFileSaver fileSaver;
 
   /// Overrides the signed-in role (used by tests).
   final bool? isRecruiter;
@@ -128,7 +121,6 @@ class _InterviewsScreenState extends State<InterviewsScreen> {
               InterviewCard(
                 interview: item,
                 repository: _repository,
-                fileSaver: widget.fileSaver,
                 isRecruiter: recruiter,
                 onChanged: _load,
               ),
