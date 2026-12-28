@@ -58,8 +58,13 @@ jobs:
           name: release-symbols
           path: build/symbols
           if-no-files-found: warn
+      - name: Rename APK for the release asset
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk \
+             "build/app/outputs/flutter-apk/JobPlatform-${GITHUB_REF_NAME}.apk"
       - name: Attach APK to the GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          files: build/app/outputs/flutter-apk/app-release.apk
+          name: Job Platform ${{ github.ref_name }}
+          files: build/app/outputs/flutter-apk/JobPlatform-${{ github.ref_name }}.apk
           generate_release_notes: true
